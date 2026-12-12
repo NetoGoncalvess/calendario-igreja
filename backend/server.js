@@ -127,10 +127,38 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ erro: 'Erro no servidor.' });
 });
 
-criarTabelas()
-  .then(() => cargaInicial(pool))
-  .then(() => app.listen(PORT, () => console.log(`API do calendário na porta ${PORT}`)))
-  .catch((e) => {
-    console.error('Falha ao conectar no banco:', e.message);
-    process.exit(1);
-  });
+// Mostra o motivo real da falha (AggregateError vem com message vazia)
+function descreverErro(e) {
+  const partes = [e.code, e.message].filter(Boolean);
+  if (e.errors?.length) partes.push(...e.errors.map((x) => `${x.code || ''} ${x.address || ''}:${x.port || ''} ${x.message || ''}`.trim()));
+  return partes.join(' | ') || String(e);
+}
+
+function destinoBanco() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return 'DATABASE_URL NÃO DEFINIDA';
+  try {
+    const u = new URL(url);
+    return `${u.hostname}:${u.port || 5432}${u.pathname}`;
+  } catch {
+    return 'DATABASE_URL inválida';
+  }
+}
+
+async function iniciar() {
+  console.log('Banco:', destinoBanco());
+  for (let tentativa = 1; tentativa <= 6; tentativa++) {
+    try {
+      await criarTabelas();
+      await cargaInicial(pool);
+      app.listen(PORT, () => console.log(`API do calendário na porta ${PORT}`));
+      return;
+    } catch (e) {
+      console.error(`Falha ao conectar no banco (tentativa ${tentativa}/6): ${descreverErro(e)}`);
+      await new Promise((r) => setTimeout(r, tentativa * 2000));
+    }
+  }
+  process.exit(1);
+}
+
+iniciar();

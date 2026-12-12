@@ -1,0 +1,1680 @@
+{
+"temas": {
+"1": "Evangelismo das Primícias",
+"2": "10 Dias de Clamor / Colheita do Reencontro",
+"3": "Colheita Semana Santa",
+"6": "Colheita das Duplas Missionárias",
+"7": "Missão Calebe / Missão Calebe Kids e Teen",
+"9": "Colheita da Primavera",
+"10": "Evangelismo Feminino e Evangelismo Kids",
+"11": "Ênfase em Fidelidade"
+},
+"eventos": [
+{
+"data_inicio": "2027-01-01",
+"data_fim": "2027-01-31",
+"titulo": "Evangelismo das Primícias",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-01-01",
+"data_fim": "2027-01-31",
+"titulo": "Cada Encontro Um Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-01-01",
+"data_fim": "2027-01-05",
+"titulo": "Relatório Integrado – 4º Trimestre 2026",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-01-02",
+"data_fim": null,
+"titulo": "Sábado Missionário",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-01-05",
+"data_fim": "2027-01-10",
+"titulo": "VI Campori Sul-Americano de Desbravadores (Edição Alfa) – Barretos, SP",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-16",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-01-16",
+"data_fim": null,
+"titulo": "Lançamento do Vida por Vidas",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-17",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-01-17",
+"data_fim": null,
+"titulo": "Cadastramento de Líderes MJ",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-17",
+"data_fim": null,
+"titulo": "Dia D de Inscrições MJ/MDA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-22",
+"data_fim": null,
+"titulo": "Convenção ASA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-22",
+"data_fim": null,
+"titulo": "Lançamento do Mutirão de Páscoa",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-23",
+"data_fim": null,
+"titulo": "IDe – Iranduba (Manhã)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-23",
+"data_fim": null,
+"titulo": "IDe – Metropolitana (Tarde)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-24",
+"data_fim": null,
+"titulo": "Despertar do Líder",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-29",
+"data_fim": null,
+"titulo": "Live – Lançamento da Semana Santa",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-29",
+"data_fim": null,
+"titulo": "Convenção MJ/MDA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-30",
+"data_fim": null,
+"titulo": "IDe – Manaus",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-30",
+"data_fim": null,
+"titulo": "TBD-MDA Manacapuru",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-01-31",
+"data_fim": null,
+"titulo": "TBD-MDA Manaus",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-01",
+"data_fim": "2027-02-28",
+"titulo": "Lançamento Dono de Tudo",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-05",
+"data_fim": "2027-02-10",
+"titulo": "Retiro Espiritual",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-02-06",
+"data_fim": null,
+"titulo": "Sábado Missionário",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-02-10",
+"data_fim": "2027-02-14",
+"titulo": "Caravana Arautos do Rei",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Lançamento do Mutirão de Páscoa",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Evangelismo Escola (Semana Santa) – Coari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Evangelismo Escola (Semana Santa) – Tefé",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Evangelismo Escola (Semana Santa) – Tabatinga",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Evangelismo Escola (Semana Santa) – Benjamin",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-13",
+"data_fim": null,
+"titulo": "Evangelismo Escola (Semana Santa) – Carauari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-14",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-02-18",
+"data_fim": "2027-02-27",
+"titulo": "10 Dias de Clamor",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-02-18",
+"data_fim": "2027-02-27",
+"titulo": "10 Dias de Clamor – Kids e Teens",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-02-20",
+"data_fim": null,
+"titulo": "10 Horas de Jejum e Clamor",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-02-20",
+"data_fim": null,
+"titulo": "IDe – Carauari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-20",
+"data_fim": null,
+"titulo": "1ª Fase Quiz MCA – Nível Igreja Local (semanalmente)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-21",
+"data_fim": null,
+"titulo": "Live – Novo Currículo MCA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-27",
+"data_fim": null,
+"titulo": "Celebração Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-02-27",
+"data_fim": null,
+"titulo": "Lançamento EDMC",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-02-28",
+"data_fim": null,
+"titulo": "Início da leitura do livro O Desejado de Todas as Nações",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-05",
+"data_fim": "2027-03-18",
+"titulo": "Pontos de Pregação Semana Santa – Capital e Interior",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-05",
+"data_fim": "2027-03-06",
+"titulo": "Congresso de Secretaria – Manaus",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-06",
+"data_fim": null,
+"titulo": "Sábado Missionário",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-03-06",
+"data_fim": null,
+"titulo": "Escola de Pais",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-03-06",
+"data_fim": null,
+"titulo": "Encontro de Tesouraria – Capital",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-06",
+"data_fim": null,
+"titulo": "Desfiles Regionais – DBV",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-07",
+"data_fim": null,
+"titulo": "Trimestral – Geral",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-12",
+"data_fim": "2027-03-25",
+"titulo": "Pontos de Pregação Semana Santa – Metropolitana",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-13",
+"data_fim": null,
+"titulo": "Igreja Acolhedora",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-13",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-03-14",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-03-14",
+"data_fim": null,
+"titulo": "Lançamento Trilha Super Missionários – AVT",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-19",
+"data_fim": "2027-03-21",
+"titulo": "Colheita Semana Santa – Capital e Interior",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-20",
+"data_fim": "2027-03-27",
+"titulo": "Semana Santa",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-20",
+"data_fim": "2027-03-27",
+"titulo": "Cada Encontro Um Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-20",
+"data_fim": null,
+"titulo": "Dia Mundial do Jovem Adventista",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-20",
+"data_fim": null,
+"titulo": "Mega Social Jovens",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-03-26",
+"data_fim": "2027-03-28",
+"titulo": "Colheita Semana Santa – Metropolitana",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-03-27",
+"data_fim": null,
+"titulo": "13º Sábado",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-01",
+"data_fim": "2027-04-05",
+"titulo": "Relatório Integrado – 1º Trimestre",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-04-02",
+"data_fim": null,
+"titulo": "Live – Lançamento da EDMI",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-03",
+"data_fim": null,
+"titulo": "Sábado Missionário",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-03",
+"data_fim": null,
+"titulo": "Rematrículas da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-03",
+"data_fim": null,
+"titulo": "Mega J.A",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-03",
+"data_fim": null,
+"titulo": "Jornada Pedagógica da Escola Sabatina",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-03",
+"data_fim": null,
+"titulo": "Curso de Noivos",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-04",
+"data_fim": null,
+"titulo": "Início dos Domingos Evangelísticos",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-04",
+"data_fim": null,
+"titulo": "Curso para Instrutores de Classe Bíblica e Capelães MDA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-07",
+"data_fim": "2027-04-10",
+"titulo": "Santa Convocação",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-04-09",
+"data_fim": "2027-04-11",
+"titulo": "MDA | Concílio Coordenação",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-10",
+"data_fim": null,
+"titulo": "Festa das Primícias",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-10",
+"data_fim": null,
+"titulo": "Lançamento do livro “Motivos do Coração”",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-10",
+"data_fim": null,
+"titulo": "Rematrículas da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-10",
+"data_fim": null,
+"titulo": "Encontro de Diaconato",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-11",
+"data_fim": "2027-04-16",
+"titulo": "MJ | Semana de Oração Online: Estudo do MRNT",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-11",
+"data_fim": null,
+"titulo": "Treinamento ECMH e ECF",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-17",
+"data_fim": null,
+"titulo": "Dia Mundial do MAP",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-04-17",
+"data_fim": null,
+"titulo": "Liderando Missionários – One Voice 27",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-18",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-04-23",
+"data_fim": null,
+"titulo": "Live – Projeto Maná",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-24",
+"data_fim": null,
+"titulo": "Lançamento Trilha Super Missionários – Dep. Infantil",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-04-30",
+"data_fim": null,
+"titulo": "Live de Lançamento – Fim de Semana da Família",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-02",
+"data_fim": null,
+"titulo": "Encontro de Distritais do MCA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-08",
+"data_fim": null,
+"titulo": "Sábado Missionário – EDMI",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-05-08",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-05-09",
+"data_fim": "2027-05-15",
+"titulo": "AVT | Semana do Lenço",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-05-09",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-05-09",
+"data_fim": null,
+"titulo": "Dia das Mães",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-15",
+"data_fim": null,
+"titulo": "Sábado da Criança e Dia Mundial do Aventureiro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-05-15",
+"data_fim": null,
+"titulo": "Encontro de Professores da Escola Sabatina e Líderes de PGs",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-15",
+"data_fim": null,
+"titulo": "Lançamento do Evangelismo Kids",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-22",
+"data_fim": null,
+"titulo": "Lançamento Projeto Maná",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-05-22",
+"data_fim": null,
+"titulo": "Oficina Calebe",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-27",
+"data_fim": "2027-05-30",
+"titulo": "SVA – Missão Escritório ACeAm",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-27",
+"data_fim": "2027-05-30",
+"titulo": "DBV | TAD",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-28",
+"data_fim": "2027-05-30",
+"titulo": "Final de Semana de Colheita – Tefé",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-05-28",
+"data_fim": null,
+"titulo": "Doação de Sangue – AVT",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-04",
+"data_fim": "2027-06-06",
+"titulo": "Final de Semana de Colheita – Metropolitana",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-05",
+"data_fim": null,
+"titulo": "Sábado Missionário da Mulher Adventista",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-06-05",
+"data_fim": null,
+"titulo": "Escola de Pais",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-06-11",
+"data_fim": "2027-06-13",
+"titulo": "Final de Semana da Família",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-06-12",
+"data_fim": null,
+"titulo": "Trimestral – Manaus e Metropolitana",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-12",
+"data_fim": null,
+"titulo": "Treinamento Missionário – Missão Calebe (Benjamin, Tabatinga, Coari, Carauari e Tefé)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-13",
+"data_fim": null,
+"titulo": "Trimestral – Interior",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-18",
+"data_fim": "2027-06-20",
+"titulo": "Final de Semana de Colheita – Capital I",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-18",
+"data_fim": null,
+"titulo": "MJ | PG com o livro Caminho a Cristo",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-19",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-06-19",
+"data_fim": null,
+"titulo": "Liderando Missionários – One Voice 27",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-19",
+"data_fim": null,
+"titulo": "Consagração Calebe",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-20",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-06-25",
+"data_fim": "2027-06-27",
+"titulo": "Colheita Classe Bíblica da ASA e Duplas Missionárias",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-06-26",
+"data_fim": null,
+"titulo": "Dia do Ancionato",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-06-26",
+"data_fim": null,
+"titulo": "13º Sábado",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-06-26",
+"data_fim": null,
+"titulo": "Encontro do Ancionato",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-06-26",
+"data_fim": null,
+"titulo": "Vida por Vidas – Universitários",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-07-01",
+"data_fim": "2027-07-31",
+"titulo": "Evangelismo Calebe e Escola Cristã de Férias",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-07-01",
+"data_fim": "2027-07-31",
+"titulo": "Cada Encontro Um Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-07-01",
+"data_fim": "2027-07-05",
+"titulo": "Relatório Integrado – 2º Trimestre",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-07-03",
+"data_fim": null,
+"titulo": "Rematrículas da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-07-10",
+"data_fim": null,
+"titulo": "Dia do Colportor",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-07-10",
+"data_fim": null,
+"titulo": "Rematrículas da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-07-12",
+"data_fim": "2027-07-16",
+"titulo": "Moratória de Viagem – ACeAm",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-07-17",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-07-18",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-07-31",
+"data_fim": "2027-08-07",
+"titulo": "Semana de Oração Jovem",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-08-01",
+"data_fim": "2027-08-31",
+"titulo": "Mês de Atualizar – Secretaria",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-01",
+"data_fim": "2027-08-31",
+"titulo": "Um dia com Deus – Ministério dos Homens",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-07",
+"data_fim": null,
+"titulo": "Aniversário da ASA",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-08-07",
+"data_fim": null,
+"titulo": "Sábado Missionário – EDMI",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-08-07",
+"data_fim": null,
+"titulo": "MJ | Luau Jovem",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-08",
+"data_fim": null,
+"titulo": "Início dos Domingos Evangelísticos",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-08-08",
+"data_fim": null,
+"titulo": "Dia dos Pais",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-14",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-08-14",
+"data_fim": null,
+"titulo": "Escola de Evangelismo MM – Carauari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-14",
+"data_fim": null,
+"titulo": "Lançamento Mutirão de Natal",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-15",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-08-16",
+"data_fim": null,
+"titulo": "DBV | Seminário de Liderança",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-20",
+"data_fim": null,
+"titulo": "Live – Treinamento Evangelismo Teen",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-21",
+"data_fim": null,
+"titulo": "Projeto “Quebrando o Silêncio”",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-08-27",
+"data_fim": "2027-08-30",
+"titulo": "Educação – I Will Go Teen UNoB",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-28",
+"data_fim": null,
+"titulo": "Liderando Missionários – One Voice 27",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-08-29",
+"data_fim": null,
+"titulo": "Dia D – Maná",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-09-03",
+"data_fim": "2027-09-06",
+"titulo": "AVENTURI",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-04",
+"data_fim": null,
+"titulo": "Lançamento Mutirão de Natal",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-09-04",
+"data_fim": null,
+"titulo": "Escola de Pais",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-09-04",
+"data_fim": null,
+"titulo": "Escola de Evangelismo MM – Tefé",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-04",
+"data_fim": null,
+"titulo": "Capacitação de Secretaria Distrital",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-05",
+"data_fim": null,
+"titulo": "Escola de Evangelismo MM – Coari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-05",
+"data_fim": null,
+"titulo": "Trimestral – Manaus e Metropolitana",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-11",
+"data_fim": "2027-09-18",
+"titulo": "Vida por Vidas – DBV",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-11",
+"data_fim": null,
+"titulo": "Impacto Esperança",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-09-11",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-09-11",
+"data_fim": null,
+"titulo": "Escola de Evangelismo MM/MCA – Manaus",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-12",
+"data_fim": "2027-09-18",
+"titulo": "Semana do Lenço – DBV",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-12",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-09-12",
+"data_fim": null,
+"titulo": "Escola de Evangelismo MM/MCA – Manacapuru",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-12",
+"data_fim": null,
+"titulo": "Trimestral – Interior",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-17",
+"data_fim": "2027-09-19",
+"titulo": "OneVoice",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-09-18",
+"data_fim": "2027-09-25",
+"titulo": "Semana da Esperança",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-09-18",
+"data_fim": "2027-09-25",
+"titulo": "Evangelismo Teen",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-09-18",
+"data_fim": "2027-09-25",
+"titulo": "Cada Encontro Um Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-09-18",
+"data_fim": null,
+"titulo": "Dia Mundial do Desbravador e Dia do Adolescente",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-09-25",
+"data_fim": null,
+"titulo": "Batismo da Primavera",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-09-25",
+"data_fim": null,
+"titulo": "13º Sábado",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-09-25",
+"data_fim": null,
+"titulo": "Formatura – Super Missionários",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-01",
+"data_fim": "2027-10-30",
+"titulo": "Evangelismo Feminino",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-10-01",
+"data_fim": "2027-10-30",
+"titulo": "Cada Encontro Um Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-10-01",
+"data_fim": "2027-10-05",
+"titulo": "Relatório Integrado – 3º Trimestre",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-10-02",
+"data_fim": null,
+"titulo": "Sábado da Educação Adventista",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-10-02",
+"data_fim": null,
+"titulo": "Curso de Noivos",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-02",
+"data_fim": null,
+"titulo": "Celebra SOUL+",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-09",
+"data_fim": null,
+"titulo": "Aniversário da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-10-09",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-10-09",
+"data_fim": null,
+"titulo": "MJ | JA Distritais",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-10-09",
+"data_fim": null,
+"titulo": "Formatura de Líderes",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-10",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-10-16",
+"data_fim": null,
+"titulo": "Congresso SVA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-17",
+"data_fim": null,
+"titulo": "MJ | 2º Despertar do Líder",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-23",
+"data_fim": null,
+"titulo": "Sábado da Criação",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-10-23",
+"data_fim": null,
+"titulo": "2ª Fase Quiz MCA – Prova Distrital (on-line)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-10-30",
+"data_fim": null,
+"titulo": "Dia do Pastor e das Vocações Ministeriais",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-11-06",
+"data_fim": null,
+"titulo": "Dia do Espírito de Profecia",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-06",
+"data_fim": null,
+"titulo": "Sábado Missionário – EDMI",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-06",
+"data_fim": null,
+"titulo": "Rematrículas da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-06",
+"data_fim": null,
+"titulo": "Congresso do Espírito de Profecia",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-06",
+"data_fim": null,
+"titulo": "3ª Fase Quiz MCA – Nível ACeAm (on-line)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-06",
+"data_fim": null,
+"titulo": "IDe – Tefé",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-07",
+"data_fim": null,
+"titulo": "IDe – Coari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-12",
+"data_fim": null,
+"titulo": "MJ | 3ª prova do livro Salvação e Serviço",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-13",
+"data_fim": null,
+"titulo": "Rematrículas da Escola Sabatina",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-13",
+"data_fim": null,
+"titulo": "Congresso MM",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-19",
+"data_fim": null,
+"titulo": "MJ | Reunião com representantes e aspirantes que serão investidos no encerramento",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-20",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-20",
+"data_fim": null,
+"titulo": "4ª Fase Quiz MCA – Nível UNoB (on-line)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-20",
+"data_fim": null,
+"titulo": "IDe – Benjamin (Manhã)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-20",
+"data_fim": null,
+"titulo": "IDe – Tabatinga (Tarde)",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-21",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-26",
+"data_fim": "2027-11-28",
+"titulo": "Colheita Classe Bíblica da ASA",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-11-26",
+"data_fim": "2027-11-28",
+"titulo": "Cada Encontro Um Reencontro",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-11-27",
+"data_fim": null,
+"titulo": "MJ | Mega J.A",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-11-27",
+"data_fim": null,
+"titulo": "IDe – Carauari",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-01",
+"data_fim": "2027-12-26",
+"titulo": "MJ | Natal Calebe",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-04",
+"data_fim": null,
+"titulo": "Encontro do Ancionato",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-04",
+"data_fim": null,
+"titulo": "MJ – MDA | Encerramento",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-05",
+"data_fim": null,
+"titulo": "Formatura do Curso de Liderança – MCA",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-05",
+"data_fim": null,
+"titulo": "Trimestral Celebração – Interior, Manaus e Metropolitana",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-05",
+"data_fim": null,
+"titulo": "Celebração de Secretaria",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-07",
+"data_fim": null,
+"titulo": "Comissão Diretiva UNoB",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-08",
+"data_fim": null,
+"titulo": "Concílio Anual – ACeAm",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-10",
+"data_fim": null,
+"titulo": "Lançamento Semana Santa 2028 – Metropolitana",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-11",
+"data_fim": null,
+"titulo": "Sábado de Mordomia Cristã",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-12-11",
+"data_fim": null,
+"titulo": "Lançamento Semana Santa 2028 – Capital, Iranduba e Lago do Limão",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-11",
+"data_fim": null,
+"titulo": "Encontro do Ministério do Idoso",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-11",
+"data_fim": null,
+"titulo": "Celebra Teen",
+"categoria": "A",
+"local": null
+},
+{
+"data_inicio": "2027-12-12",
+"data_fim": null,
+"titulo": "Madrugada de Poder",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-12-18",
+"data_fim": null,
+"titulo": "Programa “Mutirão de Natal”",
+"categoria": "B",
+"local": null
+},
+{
+"data_inicio": "2027-12-25",
+"data_fim": null,
+"titulo": "13º Sábado",
+"categoria": "L",
+"local": null
+},
+{
+"data_inicio": "2027-01-10",
+"data_fim": null,
+"titulo": "Organizar sala AVT",
+"categoria": "C",
+"local": "IASD Raiz"
+},
+{
+"data_inicio": "2027-01-17",
+"data_fim": null,
+"titulo": "Organizar sala AVT",
+"categoria": "C",
+"local": "IASD Raiz"
+},
+{
+"data_inicio": "2027-01-24",
+"data_fim": null,
+"titulo": "Organizar sala AVT",
+"categoria": "C",
+"local": "IASD Raiz"
+},
+{
+"data_inicio": "2027-01-29",
+"data_fim": null,
+"titulo": "Convenção MJ/MDA",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-01-30",
+"data_fim": null,
+"titulo": "IDe – Manaus",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-01-31",
+"data_fim": null,
+"titulo": "TBD – MDA – Manaus",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-02-01",
+"data_fim": "2027-02-28",
+"titulo": "Recadastro anual 2027",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-02-05",
+"data_fim": "2027-02-10",
+"titulo": "Retiro espiritual",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-02-14",
+"data_fim": "2027-02-19",
+"titulo": "Semana de organização do clube",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-02-21",
+"data_fim": null,
+"titulo": "Abertura do clube + desjejum",
+"categoria": "C",
+"local": "IASD Raiz"
+},
+{
+"data_inicio": "2027-02-27",
+"data_fim": null,
+"titulo": "Reunião regular",
+"categoria": "C",
+"local": "IASD Raiz"
+},
+{
+"data_inicio": "2027-02-28",
+"data_fim": null,
+"titulo": "Reunião regular",
+"categoria": "C",
+"local": "IASD Raiz"
+},
+{
+"data_inicio": "2027-03-06",
+"data_fim": null,
+"titulo": "Escola de Pais",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-07",
+"data_fim": null,
+"titulo": "Folga – Trimestral",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-13",
+"data_fim": null,
+"titulo": "Reunião regular",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-14",
+"data_fim": null,
+"titulo": "Reunião regular",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-20",
+"data_fim": null,
+"titulo": "Folga? – Dia Mundial dos Jovens",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-21",
+"data_fim": null,
+"titulo": "Reunião regular",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-27",
+"data_fim": null,
+"titulo": "Reunião regular",
+"categoria": "C",
+"local": null
+},
+{
+"data_inicio": "2027-03-28",
+"data_fim": null,
+"titulo": "Reunião regular + aniversariantes do trimestre",
+"categoria": "C",
+"local": null
+}
+]
+}

@@ -135,7 +135,7 @@ export default function App() {
       <header className="topo">
         <div className="w">
           <div className="linha">
-            <h1>Calendário ACeAm {ANO}</h1>
+            <h1>Calendário AVT {ANO}</h1>
             {admin ? (
               <button className="btn-claro" onClick={sairAdmin}>Sair</button>
             ) : (

@@ -6,6 +6,7 @@ import path from 'path';
 import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { pool, criarTabelas } from './db.js';
+import { cargaInicial } from './carga.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -127,6 +128,7 @@ app.use((err, _req, res, _next) => {
 });
 
 criarTabelas()
+  .then(() => cargaInicial(pool))
   .then(() => app.listen(PORT, () => console.log(`API do calendário na porta ${PORT}`)))
   .catch((e) => {
     console.error('Falha ao conectar no banco:', e.message);

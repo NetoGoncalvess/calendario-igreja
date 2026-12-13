@@ -5,7 +5,7 @@ import { MESES, semAcento } from '../datas.js';
 import BaixaModal from '../components/BaixaModal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
 
-const FILTRO_SIT = [['', 'Todas'], ['devendo', 'Devendo'], ['paga', 'Pagas']];
+const FILTRO_SIT = [['', 'Todas'], ['devendo', 'Aberto'], ['paga', 'Pagas']];
 
 export default function Mensalidades({ ano, usuario }) {
   const podeBaixa = api.temSetor(usuario, 'tesouraria');

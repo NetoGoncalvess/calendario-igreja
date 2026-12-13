@@ -1,12 +1,14 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0e1320);
+  --bg: light-dark(#fffdfb, #0d1224);
   --ink: light-dark(#111522, #eef1f7);
   --mut: light-dark(#5b6275, #9aa3b8);
   --line: light-dark(#e4e7ee, #262d40);
   --card: light-dark(#f4f6fa, #161c2c);
-  --blue: #123a8a;
-  --blue2: light-dark(#123a8a, #7fa6ff);
+  --blue: #1b2f6e;
+  --blue2: light-dark(#1b2f6e, #8fb0ff);
+  --laranja: #ef5a12;
+  --laranja2: light-dark(#c94a0c, #ff9a5c);
   --red: #e2463a;
   --L: light-dark(#dff3e6, #173a26); --Lt: light-dark(#11663a, #8fe0b0);
   --A: light-dark(#e1eaff, #1a2a55); --At: light-dark(#1a3fa0, #a9c0ff);
@@ -18,7 +20,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Figtr
 button, input, select { font: inherit; font-size: 16px; color: inherit; }
 button { cursor: pointer; border: 0; border-radius: 12px; min-height: 44px; padding: 0 16px; font-weight: 600; }
 button:disabled { opacity: .6; cursor: default; }
-:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--laranja); outline-offset: 2px; }
 html { scroll-padding-top: 72px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -29,7 +31,7 @@ h1 { margin: 0; font-weight: 800; line-height: 1.05; }
 .tags { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
 .vazio { color: var(--mut); padding: 24px 4px; }
 .erro { color: var(--red); }
-.btn-novo { background: var(--red); color: #fff; }
+.btn-novo { background: var(--laranja); color: #fff; }
 .btn-claro { background: rgba(255,255,255,.14); color: #fff; flex: none; }
 .tema { background: none; color: var(--mut); padding: 0; min-height: 32px; font-weight: 400; font-style: italic; text-align: left; }
 
@@ -360,3 +362,17 @@ button.dia:hover { background: var(--card); }
 .achada small { color: var(--mut); font-size: 13px; }
 .familia-ok { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .familia-ok small { display: block; color: var(--mut); font-size: 13px; }
+
+/* ===== Identidade do Clube Edificadores: azul-marinho + laranja ===== */
+.logo-clube { width: 48px; height: 48px; flex: none; border-radius: 50%; display: block; }
+.topo-app { gap: 14px; }
+.topo-app h1 { margin-right: 6px; }
+.app:not(.app-cal) .topo-app, .faixa-azul { border-bottom: 4px solid var(--laranja); }
+.abas button[aria-current=page] { box-shadow: inset 0 -3px 0 var(--laranja); }
+.dia.sel .num { background: var(--laranja); }
+.seg-claro button[aria-pressed=true], .chips button[aria-pressed=true] { box-shadow: inset 0 -3px 0 var(--laranja); }
+.link { color: var(--laranja2); }
+.logo-login { width: 96px; height: 96px; margin: 0 auto 4px; display: block; border-radius: 50%; }
+@media (max-width: 700px) { .logo-clube { width: 38px; height: 38px; } }
+.seg.seg-claro button { color: var(--ink); }
+.seg.seg-claro button[aria-pressed=true] { background: var(--blue); color: #fff; }

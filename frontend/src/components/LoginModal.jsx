@@ -23,6 +23,7 @@ export default function LoginModal({ onEntrou, onFechar }) {
   return (
     <Modal titulo="Entrar" onFechar={onFechar}>
       <form onSubmit={enviar} className="form">
+        <img className="logo-login" src="/logo-192.png" alt="Clube de Aventureiros Edificadores" width="96" height="96" />
         <label>
           Usuário
           <input value={login} onChange={(e) => setLogin(e.target.value)} autoCapitalize="none" autoComplete="username" required autoFocus />

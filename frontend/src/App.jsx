@@ -65,6 +65,7 @@ export default function App() {
   return (
     <div className={`app${atual === 'calendario' ? ' app-cal' : ''}`}>
       <header className="topo-app">
+        <img className="logo-clube" src="/logo-192.png" alt="Clube de Aventureiros Edificadores" width="48" height="48" />
         <h1>{atual === 'calendario' ? `Calendário AVT ${ANO}` : `AVT ${ANO}`}</h1>
         {abas.length > 1 && (
           <nav className="abas">

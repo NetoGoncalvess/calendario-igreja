@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Modal from './Modal.jsx';
+import CampoComprovante from './CampoComprovante.jsx';
 import * as api from '../api.js';
 import { reais, paraCentavos, paraCampo, hoje, enviarArquivo, nomeCobranca } from '../util.js';
 
@@ -58,10 +59,7 @@ export default function BaixaModal({ cobranca: c, onFeito, onFechar }) {
             {FORMAS.map((f) => <option key={f}>{f}</option>)}
           </select>
         </label>
-        <label>
-          Comprovante (foto ou PDF)
-          <input type="file" accept="image/*,application/pdf" onChange={(e) => setArquivo(e.target.files[0] || null)} required />
-        </label>
+        <CampoComprovante rotulo="Comprovante do pagamento" arquivo={arquivo} onChange={(f) => { setArquivo(f); setErro(''); }} />
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
           <button type="button" className="btn-g" onClick={onFechar}>Cancelar</button>

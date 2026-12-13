@@ -5,6 +5,7 @@ import { MESES } from '../datas.js';
 import Modal from '../components/Modal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
 import TextoModal from '../components/TextoModal.jsx';
+import CampoComprovante from '../components/CampoComprovante.jsx';
 
 export default function Caixa({ usuario }) {
   const podeLancar = api.temSetor(usuario, 'caixa');
@@ -187,7 +188,7 @@ function EntradaModal({ onFechar, onFeito }) {
           <label>Valor (R$)<input inputMode="decimal" value={f.valor} onChange={set('valor')} required /></label>
           <label>Data<input type="date" value={f.data} onChange={set('data')} required /></label>
         </div>
-        <label>Comprovante (opcional)<input type="file" accept="image/*,application/pdf" onChange={(e) => setArquivo(e.target.files[0] || null)} /></label>
+        <CampoComprovante arquivo={arquivo} onChange={(f) => { setArquivo(f); setErro(''); }} opcional />
         <p className="dica">Mensalidades e AVENTURI entram sozinhos quando a tesouraria dá baixa.</p>
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
@@ -255,7 +256,7 @@ function PrestarModal({ saida, onFechar, onFeito }) {
         <label>Quanto foi gasto (R$)<input inputMode="decimal" value={gasto} onChange={(e) => setGasto(e.target.value)} required autoFocus /></label>
         {dif > 0 && <p className="dica ok">Troco a devolver ao caixa: <b>{reais(dif)}</b></p>}
         {dif < 0 && <p className="dica alerta">Gastou mais do que pegou: reembolsar <b>{reais(-dif)}</b> para {saida.pessoa}.</p>}
-        <label>Comprovante da compra (nota ou cupom)<input type="file" accept="image/*,application/pdf" onChange={(e) => setArquivo(e.target.files[0] || null)} required /></label>
+        <CampoComprovante rotulo="Comprovante da compra (nota ou cupom)" arquivo={arquivo} onChange={(f) => { setArquivo(f); setErro(''); }} />
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
           <button type="button" className="btn-g" onClick={onFechar}>Cancelar</button>

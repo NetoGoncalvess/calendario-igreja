@@ -3,8 +3,11 @@ import * as api from '../api.js';
 import { MESES, DIAS, paraData, dd, semAcento } from '../datas.js';
 import EventoModal from '../components/EventoModal.jsx';
 import TextoModal from '../components/TextoModal.jsx';
+import PdfModal from '../components/PdfModal.jsx';
+import { pdfCalendario, nomeArquivo } from '../pdf.js';
 
 const FILTROS = [['', 'Todos'], ['L', 'Igreja local'], ['A', 'ACeAm'], ['C', 'Aventureiros']];
+const FILTRO_NOME = { '': 'Todos', L: 'Igreja local', A: 'ACeAm', C: 'Aventureiros' };
 const NOME = { L: 'Igreja local', A: 'ACeAm', B: 'Igreja local + ACeAm', C: 'Aventureiros' };
 const KEY_MARCADOS = 'cal-periodos-marcados';
 // Cada período marcado ganha uma cor própria, para não confundir quando há mais de um
@@ -150,6 +153,13 @@ export default function Calendario({ ano, usuario }) {
   for (let n = 1; n <= fimMes.getDate(); n++) celulas.push(n);
   while (celulas.length % 7) celulas.push(null);
 
+  const buscando = busca.trim().length > 0;
+  // Busca vale para o ano todo: resultados agrupados por mês
+  const resultados = buscando ? [...lista].sort((a, b) => a.ini - b.ini) : [];
+  function irResultado(e) {
+    setMes(e.ini.getMonth());
+    setDia(e.ini.getDate());
+  }
   const diaSel = dia ? new Date(ano, mes, dia) : null;
   const agenda = diaSel ? doMes.filter((e) => naData(e, diaSel)) : pontuais;
   const tema = temas[mes + 1];
@@ -175,7 +185,7 @@ export default function Calendario({ ano, usuario }) {
 
       {erro && <p className="erro w-pad">{erro} <button className="btn-g" onClick={carregar}>Tentar de novo</button></p>}
 
-      <div className={`calcorpo${semLista ? ' sem-lista' : ''}`}>
+      <div className={`calcorpo${semLista && !buscando ? ' sem-lista' : ''}${buscando ? ' buscando' : ''}`}>
         <section className="cal">
           <div className="mescab">
             <div className="setas">
@@ -191,9 +201,10 @@ export default function Calendario({ ano, usuario }) {
             <button className="btn-lista" onClick={alternarLista} aria-pressed={!semLista} title={semLista ? 'Mostrar a lista ao lado' : 'Recolher a lista'}>
               {semLista ? 'Mostrar lista' : 'Recolher lista'}
             </button>
+            <button className="btn-lista btn-pdf" onClick={() => setModal({ tipo: 'pdf' })}>PDF</button>
             <div className="mesesbar">
               {MESES.map((m, i) => (
-                <button key={m} aria-pressed={i === mes} onClick={() => irMes(i)}>
+                <button key={m} aria-pressed={i === mes} className={buscando && !lista.some((e) => e.ini.getMonth() === i) ? 'zero' : undefined} onClick={() => irMes(i)}>
                   {m.slice(0, 3)}
                   <span>{lista.filter((e) => e.ini.getMonth() === i).length}</span>
                 </button>
@@ -248,7 +259,7 @@ export default function Calendario({ ano, usuario }) {
           </div>
         </section>
 
-        <aside className="agenda" hidden={semLista}>
+        <aside className="agenda" hidden={semLista && !buscando}>
           <div className="numeros">
             <div><b>{doMes.length}</b><small>no mês</small></div>
             <div><b>{pontuais.filter((e) => e.ini.getDay() === 6 && e.ini.getMonth() === mes).length}</b><small>aos sábados</small></div>
@@ -277,6 +288,30 @@ export default function Calendario({ ano, usuario }) {
             </>
           )}
 
+          {buscando && (
+            <div className="resultados">
+              <div className="agcab">
+                <h3>Busca no ano</h3>
+                <button className="link" onClick={() => setBusca('')}>Limpar</button>
+              </div>
+              <p className="dica">{resultados.length ? `${resultados.length} resultado${resultados.length === 1 ? '' : 's'} para “${busca.trim()}” em ${ano}. Toque para ir ao dia.` : `Nada encontrado para “${busca.trim()}” em ${ano}.`}</p>
+              {resultados.map((e, i) => (
+                <div key={e.id}>
+                  {(i === 0 || resultados[i - 1].ini.getMonth() !== e.ini.getMonth()) && <h4 className="res-mes">{MESES[e.ini.getMonth()]}</h4>}
+                  <button className={`item-ag editavel${e.ini.getMonth() === mes && e.ini.getDate() === dia ? ' atual' : ''}`} onClick={() => irResultado(e)}>
+                    <span className={`d${e.ini.getDay() === 6 ? ' sab' : ''}`}>{dd(e.ini.getDate())}<small>{DIAS[e.ini.getDay()]}</small></span>
+                    <span className="n">
+                      {e.titulo}
+                      {(e.dias > 1 || e.local) && <small>{[e.dias > 1 && `até ${dmy(e.fim)}`, e.local].filter(Boolean).join(' · ')}</small>}
+                      <small className="origem"><Cor c={e.categoria} />{NOME[e.categoria]}</small>
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!buscando && <>
           <div className="agcab">
             <h3>{diaSel ? `${dia} de ${MESES[mes]}` : `${MESES[mes]} em lista`}</h3>
             {diaSel && <button className="link" onClick={() => setDia(null)}>Ver o mês todo</button>}
@@ -301,6 +336,7 @@ export default function Calendario({ ano, usuario }) {
               </Tag>
             );
           })}
+          </>}
         </aside>
       </div>
 
@@ -315,6 +351,7 @@ export default function Calendario({ ano, usuario }) {
           onFechar={() => setModal(null)}
         />
       )}
+      {modal?.tipo === 'pdf' && <PdfCalendario ano={ano} mes={mes} lista={lista} temas={temas} filtro={filtro} busca={busca.trim()} onFechar={() => setModal(null)} />}
       {modal?.tipo === 'tema' && (
         <TextoModal
           titulo={`Tema de ${MESES[mes]}`}
@@ -325,5 +362,36 @@ export default function Calendario({ ano, usuario }) {
         />
       )}
     </div>
+  );
+}
+
+function PdfCalendario({ ano, mes, lista, temas, filtro, busca, onFechar }) {
+  const [periodo, setPeriodo] = useState('ano');
+  const [formato, setFormato] = useState('grade');
+  const descricao = [filtro ? FILTRO_NOME[filtro] : 'Igreja local, ACeAm e Aventureiros', busca && `busca: ${busca}`].filter(Boolean).join(' · ');
+  const meses = periodo === 'ano' ? [...Array(12).keys()] : [mes];
+  const nome = nomeArquivo(`Calendario AVT ${ano}${periodo === 'ano' ? '' : ` ${MESES[mes]}`}${filtro ? ` ${FILTRO_NOME[filtro]}` : ''}`);
+  return (
+    <PdfModal
+      titulo="PDF do calendário"
+      nome={nome}
+      gerar={() => pdfCalendario({ ano, eventos: lista, temas, meses, formato, descricao })}
+      onFechar={onFechar}
+    >
+      <label>Período</label>
+      <div className="seg seg-claro seg-cheio">
+        <button type="button" aria-pressed={periodo === 'ano'} onClick={() => setPeriodo('ano')}>Ano todo</button>
+        <button type="button" aria-pressed={periodo === 'mes'} onClick={() => setPeriodo('mes')}>Só {MESES[mes]}</button>
+      </div>
+      <label>Formato</label>
+      <div className="seg seg-claro seg-cheio">
+        <button type="button" aria-pressed={formato === 'grade'} onClick={() => setFormato('grade')}>Grade (como na tela)</button>
+        <button type="button" aria-pressed={formato === 'lista'} onClick={() => setFormato('lista')}>Lista</button>
+      </div>
+      <p className="dica">
+        {formato === 'grade' ? 'Uma página deitada por mês. ' : 'Todos os eventos em tabela, com local. '}
+        Inclui: <b>{descricao}</b>. Para mudar, use os filtros e a busca da tela antes de gerar.
+      </p>
+    </PdfModal>
   );
 }

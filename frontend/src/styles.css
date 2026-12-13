@@ -376,3 +376,18 @@ button.dia:hover { background: var(--card); }
 @media (max-width: 700px) { .logo-clube { width: 38px; height: 38px; } }
 .seg.seg-claro button { color: var(--ink); }
 .seg.seg-claro button[aria-pressed=true] { background: var(--blue); color: #fff; }
+
+/* Busca no ano e PDF */
+.mesesbar button.zero { opacity: .35; }
+.res-mes { margin: 14px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--laranja2); }
+.resultados .item-ag { width: 100%; text-align: left; }
+.item-ag.atual { background: var(--card); }
+.resultados { margin-bottom: 8px; }
+.pdf-pronto { margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-wrap: anywhere; }
+.pdf-pronto small { display: block; color: var(--mut); font-size: 13px; margin-top: 2px; }
+.form > label:not(:has(input, select)) { margin-bottom: -6px; }
+.btn-lista.btn-pdf { display: inline-block; }
+@media (max-width: 1100px) {
+  .calcorpo.buscando .agenda { order: -1; }
+  .calcorpo.buscando .agenda .numeros { display: none; }
+}

@@ -267,7 +267,14 @@ function Linha({ e, admin, onClick }) {
         {e.titulo}
         {detalhes && <small>{detalhes}</small>}
       </span>
-      <span className={`t t${e.categoria}`}>{ETIQUETA[e.categoria]}</span>
+      {e.categoria === 'B' ? (
+        <span className="tags">
+          <span className="t tL">Igreja local</span>
+          <span className="t tA">ACeAm</span>
+        </span>
+      ) : (
+        <span className={`t t${e.categoria}`}>{ETIQUETA[e.categoria]}</span>
+      )}
     </Tag>
   );
 }

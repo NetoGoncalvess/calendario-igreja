@@ -55,6 +55,9 @@ section { margin-top: 28px; }
 .n { font-weight: 600; }
 .n small { display: block; font-weight: 400; color: var(--mut); font-size: 13px; }
 .t { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+/* Igreja local + ACeAm: lado a lado; no celular, um embaixo do outro */
+.tags { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+@media (max-width: 600px) { .tags { flex-direction: column; align-items: flex-end; } }
 .tL { background: var(--L); color: var(--Lt); } .tA { background: var(--A); color: var(--At); }
 .tB { background: var(--B); color: var(--Bt); } .tC { background: var(--C); color: var(--Ct); }
 .vazio { color: var(--mut); padding: 24px 4px; }

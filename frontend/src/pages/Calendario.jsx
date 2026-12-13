@@ -4,6 +4,7 @@ import { MESES, DIAS, paraData, dd, semAcento } from '../datas.js';
 import EventoModal from '../components/EventoModal.jsx';
 import TextoModal from '../components/TextoModal.jsx';
 import PdfModal from '../components/PdfModal.jsx';
+import Modal from '../components/Modal.jsx';
 import { pdfCalendario, nomeArquivo } from '../pdf.js';
 
 const FILTROS = [['', 'Todos'], ['L', 'Igreja local'], ['A', 'ACeAm'], ['C', 'Aventureiros']];
@@ -118,6 +119,8 @@ export default function Calendario({ ano, usuario }) {
           mais.hidden = false;
           mais.textContent = `+${n} mais`;
         }
+        // Não coube nenhum: mostra a quantidade (toque no dia para ver)
+        if (n && n === evs.length) mais.textContent = `${n} evento${n === 1 ? '' : 's'}`;
       }
     }
     caber();
@@ -131,13 +134,13 @@ export default function Calendario({ ano, usuario }) {
     const atual = modal.evento;
     if (atual?.id) await api.salvarEvento(atual.id, dados);
     else await api.criarEvento(dados);
-    setModal(null);
+    setModal(modal.voltar ? { tipo: 'dia', n: modal.voltar } : null);
     avisar('Salvo.');
     carregar();
   }
   async function excluirEvento() {
     await api.excluirEvento(modal.evento.id);
-    setModal(null);
+    setModal(modal.voltar ? { tipo: 'dia', n: modal.voltar } : null);
     avisar('Evento excluído.');
     carregar();
   }
@@ -228,7 +231,7 @@ export default function Calendario({ ano, usuario }) {
                   key={n}
                   data-d={n}
                   className={`dia${sab ? ' sab' : ''}${dia === n ? ' sel' : ''}${barras.length ? ' com-periodo' : ''}`}
-                  onClick={() => setDia(dia === n ? null : n)}
+                  onClick={() => { setDia(n); setModal({ tipo: 'dia', n }); }}
                   aria-label={`${n} de ${MESES[mes]}, ${evs.length + barras.length} eventos`}
                 >
                   <span className="num">{n}</span>
@@ -317,7 +320,7 @@ export default function Calendario({ ano, usuario }) {
             {diaSel && <button className="link" onClick={() => setDia(null)}>Ver o mês todo</button>}
           </div>
           <p className="dica">
-            {diaSel ? `${DIAS[diaSel.getDay()]} · ${agenda.length} evento${agenda.length === 1 ? '' : 's'}` : 'Clique num dia da grade para ver só ele.'}
+            {diaSel ? `${DIAS[diaSel.getDay()]} · ${agenda.length} evento${agenda.length === 1 ? '' : 's'}` : 'Toque num dia para ver, editar ou criar eventos.'}
           </p>
           {carregando && <p className="vazio">Carregando…</p>}
           {!carregando && !agenda.length && <p className="vazio">Nenhum evento.</p>}
@@ -348,6 +351,16 @@ export default function Calendario({ ano, usuario }) {
           categoriaPadrao={filtro || 'L'}
           onSalvar={salvarEvento}
           onExcluir={excluirEvento}
+          onFechar={() => setModal(modal.voltar ? { tipo: 'dia', n: modal.voltar } : null)}
+        />
+      )}
+      {modal?.tipo === 'dia' && (
+        <DiaModal
+          data={new Date(ano, mes, modal.n)}
+          eventos={lista.filter((e) => naData(e, new Date(ano, mes, modal.n))).sort((a, b) => a.dias - b.dias || a.titulo.localeCompare(b.titulo))}
+          podeEditar={podeEditar}
+          onEditar={(e) => setModal({ tipo: 'evento', evento: e, voltar: modal.n })}
+          onNovo={() => setModal({ tipo: 'evento', evento: { data_inicio: `${ano}-${dd(mes + 1)}-${dd(modal.n)}` }, voltar: modal.n })}
           onFechar={() => setModal(null)}
         />
       )}
@@ -393,5 +406,35 @@ function PdfCalendario({ ano, mes, lista, temas, filtro, busca, onFechar }) {
         Inclui: <b>{descricao}</b>. Para mudar, use os filtros e a busca da tela antes de gerar.
       </p>
     </PdfModal>
+  );
+}
+
+const DIAS_EXT = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+
+// Toque no dia: eventos daquele dia, para ver, editar ou criar (como no Agende+)
+function DiaModal({ data, eventos, podeEditar, onEditar, onNovo, onFechar }) {
+  return (
+    <Modal titulo={`${DIAS_EXT[data.getDay()]}, ${data.getDate()} de ${MESES[data.getMonth()]}`} onFechar={onFechar}>
+      <p className="dica">{eventos.length ? `${eventos.length} evento${eventos.length === 1 ? '' : 's'}${podeEditar ? ' · toque para editar' : ''}` : 'Nenhum evento neste dia.'}</p>
+      <div className="dia-lista">
+        {eventos.map((e) => {
+          const Tag = podeEditar ? 'button' : 'div';
+          return (
+            <Tag key={e.id} className={`dia-ev${podeEditar ? ' editavel' : ''}`} onClick={podeEditar ? () => onEditar(e) : undefined}>
+              <Cor c={e.categoria} />
+              <span className="n">
+                {e.titulo}
+                <small>{[e.dias > 1 && `${dmy(e.ini)} a ${dmy(e.fim)} · ${e.dias} dias`, e.local, NOME[e.categoria]].filter(Boolean).join(' · ')}</small>
+              </span>
+              {podeEditar && <span className="seta" aria-hidden="true">›</span>}
+            </Tag>
+          );
+        })}
+      </div>
+      <div className="acoes">
+        <button className="btn-g" onClick={onFechar}>Fechar</button>
+        {podeEditar && <button className="btn-novo btn-dia-novo" onClick={onNovo}>+ Novo evento neste dia</button>}
+      </div>
+    </Modal>
   );
 }

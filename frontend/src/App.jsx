@@ -74,11 +74,14 @@ export default function App() {
             ))}
           </nav>
         )}
-        {usuario ? (
-          <button className="btn-claro" onClick={() => setModal('menu')}>{usuario.nome.split(' ')[0]} ▾</button>
-        ) : (
-          <button className="btn-claro" onClick={() => setModal('login')}>Entrar</button>
-        )}
+        <div className="topo-dir">
+          <BotaoTema />
+          {usuario ? (
+            <button className="btn-claro" onClick={() => setModal('menu')}>{usuario.nome.split(' ')[0]} ▾</button>
+          ) : (
+            <button className="btn-claro" onClick={() => setModal('login')}>Entrar</button>
+          )}
+        </div>
       </header>
 
       {atual === 'calendario' && <Calendario ano={ANO} usuario={usuario} />}
@@ -140,5 +143,29 @@ function TrocarSenha({ onFechar }) {
         </form>
       )}
     </Modal>
+  );
+}
+
+// Tema claro / escuro: começa seguindo o aparelho; a escolha fica salva neste aparelho
+function BotaoTema() {
+  const sistema = () => (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  const [tema, setTema] = useState(() => {
+    try { return localStorage.getItem('tema') || sistema(); } catch { return sistema(); }
+  });
+  function trocar() {
+    const novo = tema === 'dark' ? 'light' : 'dark';
+    setTema(novo);
+    document.documentElement.style.colorScheme = novo;
+    try { localStorage.setItem('tema', novo); } catch { /* sem armazenamento */ }
+  }
+  const escuro = tema === 'dark';
+  return (
+    <button className="btn-claro btn-tema" onClick={trocar} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'} title={escuro ? 'Tema claro' : 'Tema escuro'}>
+      {escuro ? (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><g stroke="currentColor" strokeWidth="2" strokeLinecap="round">{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="12" y1="2.5" x2="12" y2="4.5" transform={`rotate(${a} 12 12)`} />)}</g></svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor" /></svg>
+      )}
+    </button>
   );
 }

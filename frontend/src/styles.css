@@ -391,3 +391,22 @@ button.dia:hover { background: var(--card); }
   .calcorpo.buscando .agenda { order: -1; }
   .calcorpo.buscando .agenda .numeros { display: none; }
 }
+
+/* Tema claro/escuro e janela do dia */
+.topo-dir { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.topo-app .topo-dir .btn-claro { margin-left: 0; }
+.btn-tema { width: 42px; padding: 0; display: grid; place-items: center; }
+.dia-lista { display: grid; margin: 4px 0 8px; }
+.dia-ev { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 4px; border-top: 1px solid var(--line); background: none; border-radius: 0; min-height: 0; font-weight: 400; color: var(--ink); }
+.dia-ev:first-child { border-top: 0; }
+.dia-ev.editavel:hover { background: var(--card); }
+.dia-ev .n { flex: 1; }
+.dia-ev .seta { color: var(--mut); font-size: 22px; }
+.btn-dia-novo { flex: 1; }
+
+/* Telas mais baixas (notebook): dia mais compacto para caber mais eventos */
+@media (min-width: 701px) and (max-height: 900px) {
+  .dia { padding: 3px 0; gap: 1px; }
+  .dia .num { height: 22px; min-width: 22px; font-size: 13px; margin-bottom: 0; }
+  .ev { line-height: 1.25; }
+}

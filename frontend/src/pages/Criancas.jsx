@@ -7,6 +7,10 @@ import BaixaModal from '../components/BaixaModal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
 import TextoModal from '../components/TextoModal.jsx';
 
+// "João Souza e Maria Souza"
+const nomesResp = (r) => [r.responsavel ?? r.nome, r.responsavel2 ?? r.nome2].filter(Boolean).join(' e ');
+const telsResp = (k) => [k.telefone, k.telefone2].filter(Boolean).join(' / ');
+
 export default function Criancas({ ano, usuario }) {
   const podeEditar = api.temSetor(usuario, 'secretaria');
   const [lista, setLista] = useState([]);
@@ -31,7 +35,7 @@ export default function Criancas({ ano, usuario }) {
 
   const filtrada = useMemo(() => {
     const q = semAcento(busca.trim());
-    return lista.filter((k) => (verInativos || k.ativo) && (!q || semAcento(`${k.nome} ${k.responsavel}`).includes(q)));
+    return lista.filter((k) => (verInativos || k.ativo) && (!q || semAcento(`${k.nome} ${nomesResp(k)}`).includes(q)));
   }, [lista, busca, verInativos]);
 
   const familias = new Set(lista.filter((k) => k.ativo).map((k) => k.responsavel_id)).size;
@@ -61,7 +65,7 @@ export default function Criancas({ ano, usuario }) {
             <button key={k.id} className={`item${k.ativo ? '' : ' inativo'}`} onClick={() => setFicha(k)}>
               <span className="n">
                 {k.nome}
-                <small>{k.responsavel}{k.telefone && ` · ${k.telefone}`}</small>
+                <small>{nomesResp(k)}{telsResp(k) && ` · ${telsResp(k)}`}</small>
               </span>
               {!k.ativo ? <span className="pill cancelada">Desligada</span>
                 : atraso > 0 ? <span className="pill atrasada">Deve {reais(atraso)}</span>
@@ -101,6 +105,8 @@ function CriancaModal({ ano, crianca, onSalvo, onFechar }) {
     responsavel_id: crianca.responsavel_id || '',
     responsavel: crianca.responsavel || '',
     telefone: crianca.telefone || '',
+    responsavel2: crianca.responsavel2 || '',
+    telefone2: crianca.telefone2 || '',
     ativo: crianca.ativo !== false,
   });
   const [erro, setErro] = useState('');
@@ -112,7 +118,14 @@ function CriancaModal({ ano, crianca, onSalvo, onFechar }) {
   function escolherResp(e) {
     const id = e.target.value;
     const r = resps.find((x) => String(x.id) === id);
-    setF({ ...f, responsavel_id: id, responsavel: r ? r.nome : '', telefone: r ? r.telefone || '' : '' });
+    setF({
+      ...f,
+      responsavel_id: id,
+      responsavel: r ? r.nome : '',
+      telefone: r ? r.telefone || '' : '',
+      responsavel2: r ? r.nome2 || '' : '',
+      telefone2: r ? r.telefone2 || '' : '',
+    });
   }
 
   async function enviar(e) {
@@ -139,14 +152,19 @@ function CriancaModal({ ano, crianca, onSalvo, onFechar }) {
           Pai / responsável
           <select value={f.responsavel_id} onChange={escolherResp}>
             <option value="">+ Novo responsável</option>
-            {resps.map((r) => <option key={r.id} value={r.id}>{r.nome}</option>)}
+            {resps.map((r) => <option key={r.id} value={r.id}>{nomesResp(r)}</option>)}
           </select>
         </label>
         <p className="dica">Irmãos: escolha o mesmo responsável. O desconto de irmão vale do 2º filho em diante.</p>
         <div className="dois">
-          <label>Nome do responsável<input value={f.responsavel} onChange={set('responsavel')} required /></label>
+          <label>1º responsável<input value={f.responsavel} onChange={set('responsavel')} placeholder="Ex.: pai" required /></label>
           <label>Telefone / WhatsApp<input type="tel" value={f.telefone} onChange={set('telefone')} /></label>
         </div>
+        <div className="dois">
+          <label>2º responsável (opcional)<input value={f.responsavel2} onChange={set('responsavel2')} placeholder="Ex.: mãe" /></label>
+          <label>Telefone / WhatsApp<input type="tel" value={f.telefone2} onChange={set('telefone2')} disabled={!f.responsavel2.trim()} /></label>
+        </div>
+        {f.responsavel_id && <p className="dica">Os responsáveis valem para todos os irmãos desta família.</p>}
         {!novo && (
           <label className="chk">
             <input type="checkbox" checked={f.ativo} onChange={set('ativo')} /> Ativa no clube
@@ -191,6 +209,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
     <Modal titulo={k.nome} onFechar={onFechar}>
       <p className="resumo-modal">
         Responsável: <b>{k.responsavel}</b>{k.telefone && ` · ${k.telefone}`}
+        {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}
         {k.nascimento && <><br />Nascimento: {dataBR(k.nascimento)}</>}
       </p>
       {cobs && (

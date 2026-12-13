@@ -50,6 +50,9 @@ export async function criarTabelas() {
       criado_em  TIMESTAMPTZ NOT NULL DEFAULT now(),
       criado_por INT REFERENCES usuarios(id)
     );
+    -- 2º responsável (ex.: mãe) — opcional, vale para todos os irmãos
+    ALTER TABLE responsaveis ADD COLUMN IF NOT EXISTS nome2 TEXT;
+    ALTER TABLE responsaveis ADD COLUMN IF NOT EXISTS telefone2 TEXT;
     CREATE TABLE IF NOT EXISTS criancas (
       id             SERIAL PRIMARY KEY,
       nome           TEXT NOT NULL,

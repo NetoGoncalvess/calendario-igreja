@@ -140,7 +140,7 @@ r.get('/criancas', exige(...VER), async (req, res) => {
   const ano = Number(req.query.ano) || 2027;
   const { rows } = await pool.query(
     `SELECT k.id, k.nome, k.nascimento, k.ativo, k.responsavel_id,
-            r.nome AS responsavel, r.telefone,
+            r.nome AS responsavel, r.telefone, r.nome2 AS responsavel2, r.telefone2,
             COALESCE(SUM(c.valor) FILTER (WHERE NOT c.cancelada AND (c.vencimento IS NULL OR c.vencimento <= CURRENT_DATE)), 0)::int AS devido_ate_hoje,
             COALESCE(SUM(p.pago), 0)::int AS pago
      FROM criancas k
@@ -155,21 +155,28 @@ r.get('/criancas', exige(...VER), async (req, res) => {
 });
 
 r.get('/responsaveis', exige(...VER), async (_req, res) => {
-  const { rows } = await pool.query('SELECT id, nome, telefone FROM responsaveis ORDER BY nome');
+  const { rows } = await pool.query('SELECT id, nome, telefone, nome2, telefone2 FROM responsaveis ORDER BY nome');
   res.json(rows);
 });
 
 async function salvarResponsavel(client, b, usuarioId) {
+  const nome2 = texto(b.responsavel2) || null;
+  const tel2 = nome2 ? texto(b.telefone2) || null : null;
   if (b.responsavel_id) {
     const nome = texto(b.responsavel);
-    if (nome) await client.query('UPDATE responsaveis SET nome=$1, telefone=$2 WHERE id=$3', [nome, texto(b.telefone) || null, b.responsavel_id]);
+    if (nome) {
+      await client.query(
+        'UPDATE responsaveis SET nome=$1, telefone=$2, nome2=$3, telefone2=$4 WHERE id=$5',
+        [nome, texto(b.telefone) || null, nome2, tel2, b.responsavel_id]
+      );
+    }
     return Number(b.responsavel_id);
   }
   const nome = texto(b.responsavel);
   if (!nome) throw Object.assign(new Error('Informe o nome do pai/responsável.'), { status: 400 });
   const { rows } = await client.query(
-    'INSERT INTO responsaveis (nome, telefone, criado_por) VALUES ($1,$2,$3) RETURNING id',
-    [nome, texto(b.telefone) || null, usuarioId]
+    'INSERT INTO responsaveis (nome, telefone, nome2, telefone2, criado_por) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+    [nome, texto(b.telefone) || null, nome2, tel2, usuarioId]
   );
   return rows[0].id;
 }
@@ -248,7 +255,8 @@ r.get('/cobrancas', exige(...VER), async (req, res) => {
   if (req.query.tipo) { params.push(String(req.query.tipo)); filtros.push(`c.tipo = $${params.length}`); }
   if (req.query.mes) { params.push(Number(req.query.mes)); filtros.push(`c.mes = $${params.length}`); }
   const { rows } = await pool.query(
-    `SELECT c.id, c.crianca_id, k.nome AS crianca, r.nome AS responsavel, r.telefone,
+    `SELECT c.id, c.crianca_id, k.nome AS crianca,
+            CONCAT_WS(' e ', r.nome, r.nome2) AS responsavel, r.telefone,
             c.tipo, c.ano, c.mes, c.valor, c.desconto, c.vencimento, c.cancelada, c.cancel_motivo,
             COALESCE((SELECT SUM(valor) FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado), 0)::int AS pago,
             COALESCE((SELECT json_agg(json_build_object(

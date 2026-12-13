@@ -161,7 +161,7 @@ button.item:hover { background: var(--card); }
 .abas button[aria-current=page] { background: rgba(255,255,255,.16); color: #fff; }
 
 /* ===== Calendário em tela cheia ===== */
-.app-cal { display: flex; flex-direction: column; height: 100vh; }
+.app-cal { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 .calpag { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .faixa-azul { background: var(--blue); color: #fff; padding: 0 24px 14px; flex: none; }
 .faixa-azul .barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -185,7 +185,7 @@ button.item:hover { background: var(--card); }
 .mesesbar button[aria-pressed=true] { background: var(--card); color: var(--ink); }
 
 /* Grade: linhas finas, sem enfeite */
-.grade { flex: 1; min-height: 420px; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); grid-auto-rows: minmax(0,1fr); grid-template-rows: auto; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.grade { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); grid-auto-rows: minmax(0,1fr); grid-template-rows: auto; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .dsem { padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--mut); border-bottom: 1px solid var(--line); }
 .dsem.sab { color: var(--red); }
 .dia { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 0 6px; text-align: left; background: none; border-radius: 0; font-weight: 400; border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
@@ -219,7 +219,12 @@ button.dia:hover { background: var(--card); }
 .legenda { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--mut); flex: none; }
 
 /* Agenda lateral */
-.agenda { min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.agenda { min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+  scrollbar-width: none; } /* rola com a roda do mouse/dedo, sem barra visível */
+.agenda::-webkit-scrollbar { display: none; }
+.calcorpo.sem-lista { grid-template-columns: minmax(0,1fr); }
+.btn-lista { background: none; color: var(--mut); min-height: 34px; padding: 0 10px; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; }
+.btn-lista:hover { color: var(--ink); }
 .numeros { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 14px; }
 .numeros div + div { border-left: 1px solid var(--line); padding-left: 12px; }
 .numeros b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; }
@@ -243,15 +248,11 @@ button.dia:hover { background: var(--card); }
 .item-ag .n { font-size: 15px; }
 .item-ag .origem { margin-top: 3px; }
 
-/* Notebook (tela baixa): a página rola e cada dia ganha altura */
-@media (max-height: 860px) and (min-width: 1101px) {
-  .app-cal { height: auto; }
-  .grade { flex: none; height: 640px; }
-  .agenda { max-height: 760px; }
-}
 /* iPad e telas médias: agenda embaixo da grade */
 @media (max-width: 1100px) {
-  .app-cal { height: auto; }
+  .app-cal { height: auto; overflow: visible; }
+  .btn-lista { display: none; }
+  .agenda[hidden] { display: block; }
   .calcorpo { grid-template-columns: minmax(0,1fr); }
   .grade { flex: none; height: auto; grid-auto-rows: minmax(104px, auto); }
   .mesesbar { margin-left: 0; width: 100%; }
@@ -277,3 +278,71 @@ button.dia:hover { background: var(--card); }
   .barra-per.ini, .barra-per.fim { flex-basis: calc(100% - 4px); }
   .mais { display: none; }
 }
+
+/* ===== Telas do financeiro no visual novo ===== */
+.pagina { max-width: none; padding: 20px 24px 60px; }
+.cab h2 { font-size: 28px; }
+.cab { margin-bottom: 16px; }
+
+/* Números: linha com divisórias, sem caixas coloridas */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; margin: 12px 0 16px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.cards > div { background: none; border-radius: 0; padding: 14px 18px; display: grid; gap: 2px; }
+.cards > div + div { border-left: 1px solid var(--line); }
+.cards > div:first-child { padding-left: 0; }
+.cards b { font-size: 26px; }
+.cards .destaque { background: none; color: var(--ink); }
+.cards .destaque small { color: var(--mut); }
+.mini-cards > div { background: none; border: 1px solid var(--line); }
+
+/* Situação: bolinha + texto, sem pílula */
+.pill { background: none !important; padding: 0; border-radius: 0; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none !important; }
+.pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--mut); flex: none; }
+.pill.paga::before { background: #2e9e5b; }
+.pill.aberta::before { background: #4a7bea; }
+.pill.parcial::before { background: #8b6cd6; }
+.pill.atrasada { color: light-dark(#b3261e, #ff9a8f); }
+.pill.atrasada::before { background: #d9483b; }
+.pill.cancelada { color: var(--mut); }
+
+/* Meses de Mensalidades: igual à barra de meses do calendário */
+.chips { gap: 2px; margin-bottom: 4px; }
+.chips button { background: none; color: var(--mut); min-height: 34px; border-radius: 8px; padding: 0 12px; font-size: 14px; }
+.chips button[aria-pressed=true] { background: var(--card); color: var(--ink); }
+
+/* Filtros */
+.filtros select { flex: 0 1 200px; }
+.seg-claro { background: var(--card); }
+
+/* Listas em linhas, sem fundo */
+.itens { border-top: 1px solid var(--line); }
+.item { padding: 12px 4px; }
+.btn-baixa { background: none; color: var(--blue2); border: 1px solid var(--line); min-height: 34px; }
+.btn-baixa:hover { background: var(--card); }
+
+/* Blocos: só contorno */
+.bloco { background: none; border: 1px solid var(--line); border-radius: 10px; }
+.alerta-bloco { background: none; border-color: light-dark(#e8b77e, #7a4a1c); }
+
+/* Configuração: seções lado a lado em tela larga */
+.form-config { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; align-items: start; max-width: none; }
+.form-config .bloco { margin: 0; }
+.form-config > .erro, .form-config > .dica, .form-config > .acoes { grid-column: 1 / -1; }
+.form-config > .acoes .btn-p { flex: 0 0 auto; padding: 0 28px; }
+
+/* Usuários */
+.setores-txt { color: var(--mut); font-size: 14px; text-align: right; }
+
+/* Ficha e cobranças */
+.cob { border-radius: 8px; }
+@media (max-width: 700px) {
+  .pagina { padding: 16px 16px 40px; }
+  .cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .cards > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .cards > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .form-config { grid-template-columns: minmax(0,1fr); }
+  .setores-txt { font-size: 12px; }
+}
+
+/* "hidden" precisa vencer o display:flex dos eventos (para o "+N mais" funcionar) */
+.ev[hidden], .mais[hidden], .agenda[hidden] { display: none !important; }
+@media (max-width: 1100px) { .agenda[hidden] { display: block !important; } }

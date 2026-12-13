@@ -38,9 +38,7 @@ export default function Usuarios() {
               {u.nome}
               <small>{u.login}{!u.ativo && ' · desativado'}</small>
             </span>
-            <span className="tags tags-quebra">
-              {u.setores.map((s) => <span key={s} className="pill aberta">{nomeSetor[s] || s}</span>)}
-            </span>
+            <span className="setores-txt">{u.setores.map((s) => nomeSetor[s] || s).join(' · ')}</span>
           </button>
         ))}
       </div>

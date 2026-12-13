@@ -36,6 +36,14 @@ export default function Calendario({ ano, usuario }) {
   });
   const [modal, setModal] = useState(null);
   const [aviso, setAviso] = useState('');
+  // Lista da direita pode ser recolhida (fica lembrado neste aparelho)
+  const [semLista, setSemLista] = useState(() => {
+    try { return localStorage.getItem('cal-sem-lista') === '1'; } catch { return false; }
+  });
+  function alternarLista() {
+    setSemLista(!semLista);
+    try { localStorage.setItem('cal-sem-lista', semLista ? '0' : '1'); } catch { /* sem armazenamento */ }
+  }
   const grade = useRef(null);
 
   async function carregar() {
@@ -110,6 +118,7 @@ export default function Calendario({ ano, usuario }) {
       }
     }
     caber();
+    document.fonts?.ready.then(caber); // a fonte carrega depois e muda a altura das linhas
     const ro = new ResizeObserver(caber);
     ro.observe(el);
     return () => ro.disconnect();
@@ -166,7 +175,7 @@ export default function Calendario({ ano, usuario }) {
 
       {erro && <p className="erro w-pad">{erro} <button className="btn-g" onClick={carregar}>Tentar de novo</button></p>}
 
-      <div className="calcorpo">
+      <div className={`calcorpo${semLista ? ' sem-lista' : ''}`}>
         <section className="cal">
           <div className="mescab">
             <div className="setas">
@@ -179,6 +188,9 @@ export default function Calendario({ ano, usuario }) {
             ) : (
               tema && <span className="tema">{tema}</span>
             )}
+            <button className="btn-lista" onClick={alternarLista} aria-pressed={!semLista} title={semLista ? 'Mostrar a lista ao lado' : 'Recolher a lista'}>
+              {semLista ? 'Mostrar lista' : 'Recolher lista'}
+            </button>
             <div className="mesesbar">
               {MESES.map((m, i) => (
                 <button key={m} aria-pressed={i === mes} onClick={() => irMes(i)}>
@@ -236,7 +248,7 @@ export default function Calendario({ ano, usuario }) {
           </div>
         </section>
 
-        <aside className="agenda">
+        <aside className="agenda" hidden={semLista}>
           <div className="numeros">
             <div><b>{doMes.length}</b><small>no mês</small></div>
             <div><b>{pontuais.filter((e) => e.ini.getDay() === 6 && e.ini.getMonth() === mes).length}</b><small>aos sábados</small></div>

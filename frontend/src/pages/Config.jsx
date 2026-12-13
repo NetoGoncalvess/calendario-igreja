@@ -52,7 +52,7 @@ export default function Config({ ano }) {
   return (
     <main className="w pagina">
       <div className="cab"><div><h2>Configuração {ano}</h2><p className="sub2">Valores das mensalidades e do AVENTURI</p></div></div>
-      <form onSubmit={salvar} className="form form-larga">
+      <form onSubmit={salvar} className="form form-config">
         <section className="bloco">
           <h3>Inscrição (fevereiro)</h3>
           <div className="dois">

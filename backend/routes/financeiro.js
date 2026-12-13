@@ -85,8 +85,9 @@ r.put('/config/:ano', exige('tesouraria'), async (req, res) => {
 export async function gerarCobrancas(ano, usuarioId) {
   const c = await lerConfig(ano);
   const { rows: criancas } = await pool.query(
-    `SELECT id, responsavel_id,
-            ROW_NUMBER() OVER (PARTITION BY responsavel_id ORDER BY id) - 1 AS ordem_irmao
+    `SELECT id, responsavel_id, tipo,
+            CASE WHEN tipo = 'CRIANCA' AND responsavel_id IS NOT NULL
+                 THEN ROW_NUMBER() OVER (PARTITION BY tipo, responsavel_id ORDER BY id) - 1 ELSE 0 END AS ordem_irmao
      FROM criancas WHERE ativo ORDER BY id`
   );
   const pad = (n) => String(n).padStart(2, '0');
@@ -159,12 +160,12 @@ r.post('/cobrancas/gerar/:ano', exige('tesouraria'), async (req, res) => {
 r.get('/criancas', exige(...VER), async (req, res) => {
   const ano = Number(req.query.ano) || 2027;
   const { rows } = await pool.query(
-    `SELECT k.id, k.nome, k.nascimento, k.ativo, k.responsavel_id,
-            r.nome AS responsavel, r.telefone, r.nome2 AS responsavel2, r.telefone2,
+    `SELECT k.id, k.nome, k.nascimento, k.ativo, k.responsavel_id, k.tipo,
+            r.nome AS responsavel, COALESCE(r.telefone, k.telefone) AS telefone, r.nome2 AS responsavel2, r.telefone2,
             COALESCE(SUM(c.valor) FILTER (WHERE NOT c.cancelada AND (c.vencimento IS NULL OR c.vencimento <= CURRENT_DATE)), 0)::int AS devido_ate_hoje,
             COALESCE(SUM(p.pago), 0)::int AS pago
      FROM criancas k
-     JOIN responsaveis r ON r.id = k.responsavel_id
+     LEFT JOIN responsaveis r ON r.id = k.responsavel_id
      LEFT JOIN cobrancas c ON c.crianca_id = k.id AND c.ano = $1
      LEFT JOIN LATERAL (SELECT SUM(valor) AS pago FROM pagamentos WHERE cobranca_id = c.id AND NOT cancelado AND NOT c.cancelada) p ON true
      GROUP BY k.id, r.id
@@ -175,7 +176,13 @@ r.get('/criancas', exige(...VER), async (req, res) => {
 });
 
 r.get('/responsaveis', exige(...VER), async (_req, res) => {
-  const { rows } = await pool.query('SELECT id, nome, telefone, nome2, telefone2 FROM responsaveis ORDER BY nome');
+  // Famílias com os nomes dos filhos, para a busca "já tem filho no AVT"
+  const { rows } = await pool.query(
+    `SELECT r.id, r.nome, r.telefone, r.nome2, r.telefone2,
+            COALESCE(STRING_AGG(k.nome, ', ' ORDER BY k.nome) FILTER (WHERE k.id IS NOT NULL), '') AS filhos
+     FROM responsaveis r LEFT JOIN criancas k ON k.responsavel_id = r.id AND k.ativo
+     GROUP BY r.id ORDER BY r.nome`
+  );
   res.json(rows);
 });
 
@@ -201,19 +208,23 @@ async function salvarResponsavel(client, b, usuarioId) {
   return rows[0].id;
 }
 
+const tipoDe = (b) => (b.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA');
+
 r.post('/criancas', exige('secretaria'), async (req, res) => {
   const b = req.body || {};
+  const tipo = tipoDe(b);
   const nome = texto(b.nome);
-  if (!nome) return res.status(400).json({ erro: 'Informe o nome da criança.' });
+  if (!nome) return res.status(400).json({ erro: tipo === 'DIRECAO' ? 'Informe o nome.' : 'Informe o nome da criança.' });
   const nascimento = DATA.test(b.nascimento || '') ? b.nascimento : null;
   const client = await pool.connect();
   let id;
   try {
     await client.query('BEGIN');
-    const rid = await salvarResponsavel(client, b, req.usuario.id);
+    // Direção não tem responsável: o telefone é da própria pessoa
+    const rid = tipo === 'DIRECAO' ? null : await salvarResponsavel(client, b, req.usuario.id);
     const { rows } = await client.query(
-      'INSERT INTO criancas (nome, nascimento, responsavel_id, criado_por) VALUES ($1,$2,$3,$4) RETURNING id',
-      [nome, nascimento, rid, req.usuario.id]
+      'INSERT INTO criancas (nome, nascimento, responsavel_id, tipo, telefone, criado_por) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+      [nome, nascimento, rid, tipo, tipo === 'DIRECAO' ? texto(b.telefone) || null : null, req.usuario.id]
     );
     id = rows[0].id;
     await client.query('COMMIT');
@@ -233,17 +244,18 @@ r.post('/criancas', exige('secretaria'), async (req, res) => {
 r.put('/criancas/:id', exige('secretaria'), async (req, res) => {
   const b = req.body || {};
   const id = Number(req.params.id);
+  const tipo = tipoDe(b);
   const nome = texto(b.nome);
-  if (!nome) return res.status(400).json({ erro: 'Informe o nome da criança.' });
+  if (!nome) return res.status(400).json({ erro: tipo === 'DIRECAO' ? 'Informe o nome.' : 'Informe o nome da criança.' });
   const nascimento = DATA.test(b.nascimento || '') ? b.nascimento : null;
   const ativo = b.ativo !== false;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const rid = await salvarResponsavel(client, b, req.usuario.id);
+    const rid = tipo === 'DIRECAO' ? null : await salvarResponsavel(client, b, req.usuario.id);
     const { rowCount } = await client.query(
-      'UPDATE criancas SET nome=$1, nascimento=$2, responsavel_id=$3, ativo=$4 WHERE id=$5',
-      [nome, nascimento, rid, ativo, id]
+      'UPDATE criancas SET nome=$1, nascimento=$2, responsavel_id=$3, ativo=$4, tipo=$5, telefone=$6 WHERE id=$7',
+      [nome, nascimento, rid, ativo, tipo, tipo === 'DIRECAO' ? texto(b.telefone) || null : null, id]
     );
     if (!rowCount) throw Object.assign(new Error('Criança não encontrada.'), { status: 404 });
     if (!ativo) {
@@ -275,8 +287,9 @@ r.get('/cobrancas', exige(...VER), async (req, res) => {
   if (req.query.tipo) { params.push(String(req.query.tipo)); filtros.push(`c.tipo = $${params.length}`); }
   if (req.query.mes) { params.push(Number(req.query.mes)); filtros.push(`c.mes = $${params.length}`); }
   const { rows } = await pool.query(
-    `SELECT c.id, c.crianca_id, k.nome AS crianca,
-            CONCAT_WS(' e ', r.nome, r.nome2) AS responsavel, r.telefone,
+    `SELECT c.id, c.crianca_id, k.nome AS crianca, k.tipo AS tipo_pessoa,
+            CASE WHEN k.tipo = 'DIRECAO' THEN 'Direção' ELSE CONCAT_WS(' e ', r.nome, r.nome2) END AS responsavel,
+            COALESCE(r.telefone, k.telefone) AS telefone,
             c.tipo, c.ano, c.mes, c.valor, c.desconto, c.vencimento, c.cancelada, c.cancel_motivo,
             COALESCE((SELECT SUM(valor) FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado), 0)::int AS pago,
             COALESCE((SELECT json_agg(json_build_object(
@@ -285,7 +298,7 @@ r.get('/cobrancas', exige(...VER), async (req, res) => {
               FROM pagamentos p LEFT JOIN usuarios u ON u.id = p.criado_por WHERE p.cobranca_id=c.id), '[]') AS pagamentos
      FROM cobrancas c
      JOIN criancas k ON k.id = c.crianca_id
-     JOIN responsaveis r ON r.id = k.responsavel_id
+     LEFT JOIN responsaveis r ON r.id = k.responsavel_id
      WHERE ${filtros.join(' AND ')}
      ORDER BY k.nome, CASE c.tipo WHEN 'INSCRICAO' THEN 0 WHEN 'MENSALIDADE' THEN 1 ELSE 2 END, c.mes`,
     params

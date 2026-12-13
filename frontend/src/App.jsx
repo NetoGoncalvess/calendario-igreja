@@ -14,7 +14,7 @@ const ANO = 2027;
 // Abas e quem pode ver cada uma (admin vê todas)
 const ABAS = [
   { id: 'calendario', nome: 'Calendário', setores: null },
-  { id: 'criancas', nome: 'Crianças', setores: ['secretaria', 'tesouraria', 'caixa'] },
+  { id: 'criancas', nome: 'Cadastro', setores: ['secretaria', 'tesouraria', 'caixa'] },
   { id: 'mensalidades', nome: 'Mensalidades', setores: ['secretaria', 'tesouraria', 'caixa'] },
   { id: 'caixa', nome: 'Caixa', setores: ['caixa', 'tesouraria'] },
   { id: 'config', nome: 'Configuração', setores: ['tesouraria'] },

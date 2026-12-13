@@ -11,14 +11,21 @@ import TextoModal from '../components/TextoModal.jsx';
 const nomesResp = (r) => [r.responsavel ?? r.nome, r.responsavel2 ?? r.nome2].filter(Boolean).join(' e ');
 const telsResp = (k) => [k.telefone, k.telefone2].filter(Boolean).join(' / ');
 
+const TIPOS = [['', 'Todos'], ['CRIANCA', 'Crianças'], ['DIRECAO', 'Direção']];
+const linhaContato = (k) =>
+  k.tipo === 'DIRECAO'
+    ? ['Direção', k.telefone].filter(Boolean).join(' · ')
+    : [nomesResp(k), telsResp(k)].filter(Boolean).join(' · ');
+
 export default function Criancas({ ano, usuario }) {
   const podeEditar = api.temSetor(usuario, 'secretaria');
   const [lista, setLista] = useState([]);
   const [busca, setBusca] = useState('');
+  const [tipo, setTipo] = useState('');
   const [verInativos, setVerInativos] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
-  const [editar, setEditar] = useState(null); // {} nova | criança
+  const [editar, setEditar] = useState(null); // {} novo | cadastro
   const [ficha, setFicha] = useState(null);
 
   async function carregar() {
@@ -35,28 +42,35 @@ export default function Criancas({ ano, usuario }) {
 
   const filtrada = useMemo(() => {
     const q = semAcento(busca.trim());
-    return lista.filter((k) => (verInativos || k.ativo) && (!q || semAcento(`${k.nome} ${nomesResp(k)}`).includes(q)));
-  }, [lista, busca, verInativos]);
+    return lista.filter((k) =>
+      (verInativos || k.ativo) && (!tipo || k.tipo === tipo) &&
+      (!q || semAcento(`${k.nome} ${nomesResp(k)}`).includes(q)));
+  }, [lista, busca, tipo, verInativos]);
 
-  const familias = new Set(lista.filter((k) => k.ativo).map((k) => k.responsavel_id)).size;
+  const ativos = lista.filter((k) => k.ativo);
+  const criancas = ativos.filter((k) => k.tipo !== 'DIRECAO');
+  const familias = new Set(criancas.map((k) => k.responsavel_id)).size;
 
   return (
     <main className="w pagina">
       <div className="cab">
         <div>
-          <h2>Crianças</h2>
-          <p className="sub2">{lista.filter((k) => k.ativo).length} ativas · {familias} famílias</p>
+          <h2>Cadastro</h2>
+          <p className="sub2">{criancas.length} crianças · {familias} famílias · {ativos.length - criancas.length} da direção</p>
         </div>
-        {podeEditar && <button className="btn-novo" onClick={() => setEditar({})}>+ Nova criança</button>}
+        {podeEditar && <button className="btn-novo" onClick={() => setEditar({ tipo: tipo || 'CRIANCA' })}>+ Novo cadastro</button>}
       </div>
       <div className="filtros">
-        <input type="search" placeholder="Buscar criança ou responsável…" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        <label className="chk"><input type="checkbox" checked={verInativos} onChange={(e) => setVerInativos(e.target.checked)} /> Mostrar desligadas</label>
+        <input type="search" placeholder="Buscar nome, pai ou mãe…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <div className="seg seg-claro">
+          {TIPOS.map(([k, n]) => <button key={k} aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>)}
+        </div>
+        <label className="chk"><input type="checkbox" checked={verInativos} onChange={(e) => setVerInativos(e.target.checked)} /> Mostrar desligados</label>
       </div>
 
       {carregando && <p className="vazio">Carregando…</p>}
       {erro && <p className="erro">{erro}</p>}
-      {!carregando && !filtrada.length && <p className="vazio">Nenhuma criança cadastrada{busca && ' com esse nome'}.</p>}
+      {!carregando && !filtrada.length && <p className="vazio">Ninguém cadastrado{busca && ' com esse nome'}.</p>}
 
       <div className="itens">
         {filtrada.map((k) => {
@@ -65,9 +79,9 @@ export default function Criancas({ ano, usuario }) {
             <button key={k.id} className={`item${k.ativo ? '' : ' inativo'}`} onClick={() => setFicha(k)}>
               <span className="n">
                 {k.nome}
-                <small>{nomesResp(k)}{telsResp(k) && ` · ${telsResp(k)}`}</small>
+                <small>{linhaContato(k)}</small>
               </span>
-              {!k.ativo ? <span className="pill cancelada">Desligada</span>
+              {!k.ativo ? <span className="pill cancelada">Desligado</span>
                 : atraso > 0 ? <span className="pill atrasada">Deve {reais(atraso)}</span>
                 : <span className="pill paga">Em dia</span>}
             </button>
@@ -76,9 +90,9 @@ export default function Criancas({ ano, usuario }) {
       </div>
 
       {editar && (
-        <CriancaModal
+        <CadastroModal
           ano={ano}
-          crianca={editar}
+          pessoa={editar}
           onFechar={() => setEditar(null)}
           onSalvo={() => { setEditar(null); carregar(); }}
         />
@@ -96,46 +110,62 @@ export default function Criancas({ ano, usuario }) {
   );
 }
 
-function CriancaModal({ ano, crianca, onSalvo, onFechar }) {
-  const novo = !crianca.id;
-  const [resps, setResps] = useState([]);
+function CadastroModal({ ano, pessoa, onSalvo, onFechar }) {
+  const novo = !pessoa.id;
+  const [tipo, setTipo] = useState(pessoa.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA');
   const [f, setF] = useState({
-    nome: crianca.nome || '',
-    nascimento: crianca.nascimento || '',
-    responsavel_id: crianca.responsavel_id || '',
-    responsavel: crianca.responsavel || '',
-    telefone: crianca.telefone || '',
-    responsavel2: crianca.responsavel2 || '',
-    telefone2: crianca.telefone2 || '',
-    ativo: crianca.ativo !== false,
+    nome: pessoa.nome || '',
+    nascimento: pessoa.nascimento || '',
+    telefone_proprio: pessoa.tipo === 'DIRECAO' ? pessoa.telefone || '' : '',
+    responsavel_id: pessoa.responsavel_id || null,
+    responsavel: pessoa.tipo === 'DIRECAO' ? '' : pessoa.responsavel || '',
+    telefone: pessoa.tipo === 'DIRECAO' ? '' : pessoa.telefone || '',
+    responsavel2: pessoa.responsavel2 || '',
+    telefone2: pessoa.telefone2 || '',
+    ativo: pessoa.ativo !== false,
   });
+  // "Já tem filho no AVT": só então aparece a busca das famílias cadastradas
+  const [temFilho, setTemFilho] = useState(!!pessoa.responsavel_id && novo);
+  const [familias, setFamilias] = useState(null);
+  const [busca, setBusca] = useState('');
   const [erro, setErro] = useState('');
   const [aguarde, setAguarde] = useState(false);
-  useEffect(() => { api.listarResponsaveis().then(setResps).catch(() => {}); }, []);
+
+  useEffect(() => {
+    if (temFilho && !familias) api.listarResponsaveis().then(setFamilias).catch(() => setFamilias([]));
+  }, [temFilho]);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
-  function escolherResp(e) {
-    const id = e.target.value;
-    const r = resps.find((x) => String(x.id) === id);
-    setF({
-      ...f,
-      responsavel_id: id,
-      responsavel: r ? r.nome : '',
-      telefone: r ? r.telefone || '' : '',
-      responsavel2: r ? r.nome2 || '' : '',
-      telefone2: r ? r.telefone2 || '' : '',
-    });
+  function escolher(r) {
+    setF({ ...f, responsavel_id: r.id, responsavel: r.nome, telefone: r.telefone || '', responsavel2: r.nome2 || '', telefone2: r.telefone2 || '' });
+    setBusca('');
   }
+  function limparFamilia() {
+    setF({ ...f, responsavel_id: null, responsavel: '', telefone: '', responsavel2: '', telefone2: '' });
+  }
+  function marcarTemFilho(v) {
+    setTemFilho(v);
+    if (!v) limparFamilia();
+  }
+
+  const achadas = useMemo(() => {
+    const q = semAcento(busca.trim());
+    if (!familias || q.length < 2) return [];
+    return familias.filter((r) => semAcento(`${r.nome} ${r.nome2 || ''} ${r.filhos}`).includes(q)).slice(0, 8);
+  }, [familias, busca]);
 
   async function enviar(e) {
     e.preventDefault();
-    setAguarde(true);
     setErro('');
-    const dados = { ...f, ano, responsavel_id: f.responsavel_id ? Number(f.responsavel_id) : null };
+    if (tipo === 'CRIANCA' && temFilho && !f.responsavel_id) return setErro('Pesquise e escolha a família, ou desmarque "Já tem filho no AVT".');
+    setAguarde(true);
+    const dados = tipo === 'DIRECAO'
+      ? { tipo, nome: f.nome, nascimento: f.nascimento, telefone: f.telefone_proprio, ativo: f.ativo, ano }
+      : { ...f, tipo, ano, responsavel_id: f.responsavel_id || null };
     try {
       if (novo) await api.criarCrianca(dados);
-      else await api.salvarCrianca(crianca.id, dados);
+      else await api.salvarCrianca(pessoa.id, dados);
       onSalvo();
     } catch (err) {
       setErro(err.message);
@@ -143,34 +173,78 @@ function CriancaModal({ ano, crianca, onSalvo, onFechar }) {
     }
   }
 
+  const familiaEscolhida = tipo === 'CRIANCA' && f.responsavel_id;
+
   return (
-    <Modal titulo={novo ? 'Nova criança' : 'Editar cadastro'} onFechar={onFechar}>
+    <Modal titulo={novo ? 'Novo cadastro' : 'Editar cadastro'} onFechar={onFechar}>
       <form onSubmit={enviar} className="form">
-        <label>Nome da criança<input value={f.nome} onChange={set('nome')} required autoFocus /></label>
-        <label>Data de nascimento (opcional)<input type="date" value={f.nascimento} onChange={set('nascimento')} /></label>
-        <label>
-          Pai / responsável
-          <select value={f.responsavel_id} onChange={escolherResp}>
-            <option value="">+ Novo responsável</option>
-            {resps.map((r) => <option key={r.id} value={r.id}>{nomesResp(r)}</option>)}
-          </select>
-        </label>
-        <p className="dica">Irmãos: escolha o mesmo responsável. O desconto de irmão vale do 2º filho em diante.</p>
-        <div className="dois">
-          <label>1º responsável<input value={f.responsavel} onChange={set('responsavel')} placeholder="Ex.: pai" required /></label>
-          <label>Telefone / WhatsApp<input type="tel" value={f.telefone} onChange={set('telefone')} /></label>
+        <div className="seg seg-claro seg-cheio" role="group" aria-label="Tipo de cadastro">
+          <button type="button" aria-pressed={tipo === 'CRIANCA'} onClick={() => setTipo('CRIANCA')}>Criança</button>
+          <button type="button" aria-pressed={tipo === 'DIRECAO'} onClick={() => setTipo('DIRECAO')}>Direção</button>
         </div>
-        <div className="dois">
-          <label>2º responsável (opcional)<input value={f.responsavel2} onChange={set('responsavel2')} placeholder="Ex.: mãe" /></label>
-          <label>Telefone / WhatsApp<input type="tel" value={f.telefone2} onChange={set('telefone2')} disabled={!f.responsavel2.trim()} /></label>
-        </div>
-        {f.responsavel_id && <p className="dica">Os responsáveis valem para todos os irmãos desta família.</p>}
-        {!novo && (
-          <label className="chk">
-            <input type="checkbox" checked={f.ativo} onChange={set('ativo')} /> Ativa no clube
-          </label>
+
+        <label>{tipo === 'DIRECAO' ? 'Nome' : 'Nome da criança'}<input value={f.nome} onChange={set('nome')} required autoFocus /></label>
+
+        {tipo === 'DIRECAO' ? (
+          <div className="dois">
+            <label>Telefone / WhatsApp<input type="tel" value={f.telefone_proprio} onChange={set('telefone_proprio')} /></label>
+            <label>Nascimento (opcional)<input type="date" value={f.nascimento} onChange={set('nascimento')} /></label>
+          </div>
+        ) : (
+          <>
+            <label>Data de nascimento (opcional)<input type="date" value={f.nascimento} onChange={set('nascimento')} /></label>
+
+            {novo && (
+              <label className="chk caixa-irmao">
+                <input type="checkbox" checked={temFilho} onChange={(e) => marcarTemFilho(e.target.checked)} />
+                <span>Já tem filho no AVT <small>(irmão — ganha o desconto de irmão)</small></span>
+              </label>
+            )}
+
+            {temFilho && !familiaEscolhida && (
+              <div className="busca-familia">
+                <input type="search" placeholder="Digite o nome do pai, da mãe ou do irmão…" value={busca} onChange={(e) => setBusca(e.target.value)} autoFocus />
+                {busca.trim().length >= 2 && (
+                  <div className="achadas">
+                    {!familias && <p className="dica">Carregando…</p>}
+                    {familias && !achadas.length && <p className="dica">Nenhuma família encontrada.</p>}
+                    {achadas.map((r) => (
+                      <button type="button" key={r.id} className="achada" onClick={() => escolher(r)}>
+                        <b>{nomesResp(r)}</b>
+                        <small>{r.filhos ? `Filhos: ${r.filhos}` : 'Sem filhos ativos'}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {familiaEscolhida && temFilho && (
+              <div className="familia-ok">
+                <span><b>{nomesResp(f)}</b><small>Família escolhida · os dados abaixo valem para os irmãos</small></span>
+                {novo && <button type="button" className="link" onClick={limparFamilia}>Trocar</button>}
+              </div>
+            )}
+
+            {(!temFilho || familiaEscolhida) && (
+              <>
+                <div className="dois">
+                  <label>Pai / 1º responsável<input value={f.responsavel} onChange={set('responsavel')} required /></label>
+                  <label>Telefone / WhatsApp<input type="tel" value={f.telefone} onChange={set('telefone')} /></label>
+                </div>
+                <div className="dois">
+                  <label>Mãe / 2º responsável (opcional)<input value={f.responsavel2} onChange={set('responsavel2')} /></label>
+                  <label>Telefone / WhatsApp<input type="tel" value={f.telefone2} onChange={set('telefone2')} disabled={!f.responsavel2.trim()} /></label>
+                </div>
+              </>
+            )}
+          </>
         )}
-        {!novo && !f.ativo && crianca.ativo && (
+
+        {!novo && (
+          <label className="chk"><input type="checkbox" checked={f.ativo} onChange={set('ativo')} /> Ativo no clube</label>
+        )}
+        {!novo && !f.ativo && pessoa.ativo && (
           <p className="dica">Ao desligar, as cobranças que ainda vão vencer e não foram pagas serão canceladas.</p>
         )}
         {erro && <p className="erro">{erro}</p>}
@@ -208,7 +282,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
   return (
     <Modal titulo={k.nome} onFechar={onFechar}>
       <p className="resumo-modal">
-        Responsável: <b>{k.responsavel}</b>{k.telefone && ` · ${k.telefone}`}
+        {k.tipo === 'DIRECAO' ? <>Direção{k.telefone && ` · ${k.telefone}`}</> : <>Responsável: <b>{k.responsavel}</b>{k.telefone && ` · ${k.telefone}`}</>}
         {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}
         {k.nascimento && <><br />Nascimento: {dataBR(k.nascimento)}</>}
       </p>

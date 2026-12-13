@@ -63,6 +63,11 @@ export async function criarTabelas() {
       criado_por     INT REFERENCES usuarios(id)
     );
 
+    -- Direção também paga: cadastro com tipo, sem responsável, com telefone próprio
+    ALTER TABLE criancas ADD COLUMN IF NOT EXISTS tipo TEXT NOT NULL DEFAULT 'CRIANCA';
+    ALTER TABLE criancas ADD COLUMN IF NOT EXISTS telefone TEXT;
+    ALTER TABLE criancas ALTER COLUMN responsavel_id DROP NOT NULL;
+
     -- ===== Comprovantes (fotos/PDF) =====
     CREATE TABLE IF NOT EXISTS anexos (
       id         SERIAL PRIMARY KEY,

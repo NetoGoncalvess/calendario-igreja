@@ -346,3 +346,17 @@ button.dia:hover { background: var(--card); }
 /* "hidden" precisa vencer o display:flex dos eventos (para o "+N mais" funcionar) */
 .ev[hidden], .mais[hidden], .agenda[hidden] { display: none !important; }
 @media (max-width: 1100px) { .agenda[hidden] { display: block !important; } }
+
+/* Cadastro: tipo, "já tem filho no AVT" e busca da família */
+.seg-cheio { display: grid; grid-template-columns: 1fr 1fr; }
+.caixa-irmao small { color: var(--mut); font-size: 13px; }
+.busca-familia { display: grid; gap: 6px; }
+.busca-familia input { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--card); color: var(--ink); }
+.achadas { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.achadas .dica { padding: 10px 12px; }
+.achada { display: grid; width: 100%; text-align: left; background: none; border-radius: 0; padding: 10px 12px; min-height: 0; font-weight: 400; border-top: 1px solid var(--line); }
+.achada:first-child { border-top: 0; }
+.achada:hover, .achada:focus-visible { background: var(--card); }
+.achada small { color: var(--mut); font-size: 13px; }
+.familia-ok { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.familia-ok small { display: block; color: var(--mut); font-size: 13px; }

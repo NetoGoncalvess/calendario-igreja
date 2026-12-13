@@ -63,25 +63,21 @@ export default function App() {
   }
 
   return (
-    <>
-      <header className="topo topo-app">
-        <div className="w">
-          <div className="linha">
-            <h1>{atual === 'calendario' ? `Calendário AVT ${ANO}` : `AVT ${ANO}`}</h1>
-            {usuario ? (
-              <button className="btn-claro" onClick={() => setModal('menu')}>{usuario.nome.split(' ')[0]} ▾</button>
-            ) : (
-              <button className="btn-claro" onClick={() => setModal('login')}>Entrar</button>
-            )}
-          </div>
-          {abas.length > 1 && (
-            <nav className="abas">
-              {abas.map((a) => (
-                <button key={a.id} aria-current={atual === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>{a.nome}</button>
-              ))}
-            </nav>
-          )}
-        </div>
+    <div className={`app${atual === 'calendario' ? ' app-cal' : ''}`}>
+      <header className="topo-app">
+        <h1>{atual === 'calendario' ? `Calendário AVT ${ANO}` : `AVT ${ANO}`}</h1>
+        {abas.length > 1 && (
+          <nav className="abas">
+            {abas.map((a) => (
+              <button key={a.id} aria-current={atual === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>{a.nome}</button>
+            ))}
+          </nav>
+        )}
+        {usuario ? (
+          <button className="btn-claro" onClick={() => setModal('menu')}>{usuario.nome.split(' ')[0]} ▾</button>
+        ) : (
+          <button className="btn-claro" onClick={() => setModal('login')}>Entrar</button>
+        )}
       </header>
 
       {atual === 'calendario' && <Calendario ano={ANO} usuario={usuario} />}
@@ -103,7 +99,7 @@ export default function App() {
         </Modal>
       )}
       {modal === 'senha' && <TrocarSenha onFechar={() => setModal(null)} />}
-    </>
+    </div>
   );
 }
 

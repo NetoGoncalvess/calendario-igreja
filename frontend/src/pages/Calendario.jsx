@@ -1,35 +1,46 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as api from '../api.js';
-import { MESES, DIAS, ETIQUETA, paraData, dd, semAcento } from '../datas.js';
+import { MESES, DIAS, paraData, dd, semAcento } from '../datas.js';
 import EventoModal from '../components/EventoModal.jsx';
 import TextoModal from '../components/TextoModal.jsx';
-const FILTROS = [
-  ['', 'Todos'],
-  ['L', 'Igreja local'],
-  ['A', 'ACeAm'],
-  ['C', 'Aventureiros'],
-];
 
-function passaFiltro(e, filtro) {
-  if (!filtro) return true;
-  if (e.categoria === filtro) return true;
-  return e.categoria === 'B' && (filtro === 'L' || filtro === 'A');
+const FILTROS = [['', 'Todos'], ['L', 'Igreja local'], ['A', 'ACeAm'], ['C', 'Aventureiros']];
+const NOME = { L: 'Igreja local', A: 'ACeAm', B: 'Igreja local + ACeAm', C: 'Aventureiros' };
+const KEY_MARCADOS = 'cal-periodos-marcados';
+// Cada período marcado ganha uma cor própria, para não confundir quando há mais de um
+const CORES_PER = ['#5b4fa8', '#2a7d4b', '#b96526', '#3b62c4', '#8a3d6e', '#4f7a2a'];
+
+const passaFiltro = (e, f) => !f || e.categoria === f || (e.categoria === 'B' && (f === 'L' || f === 'A'));
+const dmy = (d) => `${dd(d.getDate())}/${dd(d.getMonth() + 1)}`;
+
+// Bolinha(s) de cor da origem do evento
+function Cor({ c }) {
+  return c === 'B'
+    ? <span className="cores"><i className="cor cL" /><i className="cor cA" /></span>
+    : <span className="cores"><i className={`cor c${c}`} /></span>;
 }
 
-export default function Calendario({ ano: ANO, usuario }) {
-  const admin = api.temSetor(usuario, 'calendario');
+export default function Calendario({ ano, usuario }) {
+  const podeEditar = api.temSetor(usuario, 'calendario');
   const [eventos, setEventos] = useState([]);
   const [temas, setTemas] = useState({});
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [busca, setBusca] = useState('');
   const [filtro, setFiltro] = useState('');
-  const [modal, setModal] = useState(null); // {tipo:'evento'|'tema', ...}
+  const hoje = new Date();
+  const [mes, setMes] = useState(hoje.getFullYear() === ano ? hoje.getMonth() : 0);
+  const [dia, setDia] = useState(null); // número do dia selecionado
+  const [marcados, setMarcados] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem(KEY_MARCADOS)) || []); } catch { return new Set(); }
+  });
+  const [modal, setModal] = useState(null);
   const [aviso, setAviso] = useState('');
+  const grade = useRef(null);
 
   async function carregar() {
     try {
-      const [ev, te] = await Promise.all([api.listarEventos(ANO), api.listarTemas(ANO)]);
+      const [ev, te] = await Promise.all([api.listarEventos(ano), api.listarTemas(ano)]);
       setEventos(ev);
       setTemas(te);
       setErro('');
@@ -39,155 +50,253 @@ export default function Calendario({ ano: ANO, usuario }) {
       setCarregando(false);
     }
   }
-
-  useEffect(() => {
-    carregar();
-  }, []);
+  useEffect(() => { carregar(); }, [ano]);
 
   function avisar(t) {
     setAviso(t);
     setTimeout(() => setAviso(''), 2500);
   }
 
-  function tratarErro(e) {
-    throw e;
-  }
-
-  const porMes = useMemo(() => {
+  // Eventos com datas prontas; "período" = mais de 3 dias (vai para "Durante o mês")
+  const lista = useMemo(() => {
     const q = semAcento(busca.trim());
-    const lista = eventos.filter(
-      (e) => passaFiltro(e, filtro) && (!q || semAcento(e.titulo + ' ' + (e.local || '')).includes(q))
-    );
-    const meses = Array.from({ length: 12 }, () => []);
-    for (const e of lista) meses[paraData(e.data_inicio).getMonth()].push(e);
-    return meses;
+    return eventos
+      .filter((e) => passaFiltro(e, filtro) && (!q || semAcento(`${e.titulo} ${e.local || ''}`).includes(q)))
+      .map((e) => {
+        const ini = paraData(e.data_inicio);
+        const fim = e.data_fim ? paraData(e.data_fim) : ini;
+        return { ...e, ini, fim, dias: Math.round((fim - ini) / 864e5) + 1 };
+      });
   }, [eventos, busca, filtro]);
 
-  const filtrando = !!(busca.trim() || filtro);
+  const iniMes = new Date(ano, mes, 1);
+  const fimMes = new Date(ano, mes + 1, 0);
+  const doMes = lista.filter((e) => e.ini <= fimMes && e.fim >= iniMes);
+  const periodos = doMes.filter((e) => e.dias > 3);
+  const pontuais = doMes.filter((e) => e.dias <= 3);
+  const ativos = periodos.filter((e) => marcados.has(e.id));
+  const corPer = (e) => CORES_PER[ativos.indexOf(e) % CORES_PER.length];
+  const naData = (e, d) => e.ini <= d && e.fim >= d;
 
-  function abrirEvento(e) {
-    if (!admin) return;
-    setModal({ tipo: 'evento', evento: e });
+  function marcar(id) {
+    const n = new Set(marcados);
+    n.has(id) ? n.delete(id) : n.add(id);
+    setMarcados(n);
+    try { localStorage.setItem(KEY_MARCADOS, JSON.stringify([...n])); } catch { /* sem armazenamento */ }
   }
+
+  function irMes(m) {
+    setMes((m + 12) % 12);
+    setDia(null);
+  }
+
+  // Cada dia mostra os eventos que cabem; o resto vira "+N mais"
+  useLayoutEffect(() => {
+    const el = grade.current;
+    if (!el) return;
+    function caber() {
+      for (const c of el.querySelectorAll('.dia[data-d]')) {
+        const evs = [...c.querySelectorAll('.ev')];
+        const mais = c.querySelector('.mais');
+        evs.forEach((e) => { e.hidden = false; });
+        mais.hidden = true;
+        let n = 0;
+        while (c.scrollHeight > c.clientHeight + 1 && n < evs.length) {
+          evs[evs.length - 1 - n].hidden = true;
+          n++;
+          mais.hidden = false;
+          mais.textContent = `+${n} mais`;
+        }
+      }
+    }
+    caber();
+    const ro = new ResizeObserver(caber);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 
   async function salvarEvento(dados) {
     const atual = modal.evento;
-    try {
-      if (atual?.id) {
-        const s = await api.salvarEvento(atual.id, dados);
-        setEventos((l) => ordenar(l.map((x) => (x.id === s.id ? s : x))));
-      } else {
-        const s = await api.criarEvento(dados);
-        setEventos((l) => ordenar([...l, s]));
-      }
-      setModal(null);
-      avisar('Salvo.');
-    } catch (e) {
-      tratarErro(e);
-    }
+    if (atual?.id) await api.salvarEvento(atual.id, dados);
+    else await api.criarEvento(dados);
+    setModal(null);
+    avisar('Salvo.');
+    carregar();
   }
-
   async function excluirEvento() {
-    const id = modal.evento.id;
-    try {
-      await api.excluirEvento(id);
-      setEventos((l) => l.filter((x) => x.id !== id));
-      setModal(null);
-      avisar('Evento excluído.');
-    } catch (e) {
-      tratarErro(e);
-    }
+    await api.excluirEvento(modal.evento.id);
+    setModal(null);
+    avisar('Evento excluído.');
+    carregar();
+  }
+  async function salvarTema(t) {
+    await api.salvarTema(ano, mes + 1, t);
+    setModal(null);
+    carregar();
   }
 
-  async function salvarTema(mes, tema) {
-    try {
-      await api.salvarTema(ANO, mes, tema);
-      setTemas((t) => {
-        const n = { ...t };
-        if (tema) n[mes] = tema;
-        else delete n[mes];
-        return n;
-      });
-      setModal(null);
-    } catch (e) {
-      tratarErro(e);
-    }
-  }
+  // Monta as células da grade (domingo a sábado)
+  const celulas = [];
+  for (let k = 0; k < iniMes.getDay(); k++) celulas.push(null);
+  for (let n = 1; n <= fimMes.getDate(); n++) celulas.push(n);
+  while (celulas.length % 7) celulas.push(null);
+
+  const diaSel = dia ? new Date(ano, mes, dia) : null;
+  const agenda = diaSel ? doMes.filter((e) => naData(e, diaSel)) : pontuais;
+  const tema = temas[mes + 1];
 
   return (
-    <>
-      <header className="topo topo-pagina">
-        <div className="w">
-          <p className="sub">
-            {eventos.length} eventos · igreja local, ACeAm e Clube de Aventureiros
-          </p>
-          <div className="barra">
-            <input
-              type="search"
-              placeholder="Buscar evento…"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              aria-label="Buscar"
-            />
-            <div className="seg">
-              {FILTROS.map(([k, n]) => (
-                <button key={k} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{n}</button>
+    <div className="calpag">
+      <section className="faixa-azul">
+        <div className="barra">
+          <p className="sub">{lista.length} eventos · igreja local, ACeAm e Clube de Aventureiros</p>
+          <input type="search" placeholder="Buscar evento…" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar evento" />
+          <div className="seg">
+            {FILTROS.map(([k, n]) => (
+              <button key={k} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{n}</button>
+            ))}
+          </div>
+          {podeEditar && (
+            <button className="btn-novo" onClick={() => setModal({ tipo: 'evento', evento: diaSel ? { data_inicio: `${ano}-${dd(mes + 1)}-${dd(dia)}` } : null })}>
+              + Novo evento
+            </button>
+          )}
+        </div>
+      </section>
+
+      {erro && <p className="erro w-pad">{erro} <button className="btn-g" onClick={carregar}>Tentar de novo</button></p>}
+
+      <div className="calcorpo">
+        <section className="cal">
+          <div className="mescab">
+            <div className="setas">
+              <button onClick={() => irMes(mes - 1)} aria-label="Mês anterior">‹</button>
+              <button onClick={() => irMes(mes + 1)} aria-label="Próximo mês">›</button>
+            </div>
+            <h2>{MESES[mes]}</h2>
+            {podeEditar ? (
+              <button className="tema" onClick={() => setModal({ tipo: 'tema' })}>{tema || '+ tema do mês'}</button>
+            ) : (
+              tema && <span className="tema">{tema}</span>
+            )}
+            <div className="mesesbar">
+              {MESES.map((m, i) => (
+                <button key={m} aria-pressed={i === mes} onClick={() => irMes(i)}>
+                  {m.slice(0, 3)}
+                  <span>{lista.filter((e) => e.ini.getMonth() === i).length}</span>
+                </button>
               ))}
             </div>
-            {admin && (
-              <button className="btn-novo" onClick={() => setModal({ tipo: 'evento', evento: null })}>
-                + Novo evento
-              </button>
-            )}
           </div>
-        </div>
-      </header>
 
-      <nav className="meses">
-        {MESES.map((m, i) => (
-          <button key={m} onClick={() => document.getElementById(`m${i + 1}`)?.scrollIntoView({ behavior: 'smooth' })}>
-            {m.slice(0, 3)}
-          </button>
-        ))}
-      </nav>
+          <div className="grade" ref={grade}>
+            {DIAS.map((d, i) => <div key={d} className={`dsem${i === 6 ? ' sab' : ''}`}>{d}</div>)}
+            {celulas.map((n, i) => {
+              if (!n) return <div key={`f${i}`} className="dia fora" />;
+              const data = new Date(ano, mes, n);
+              const evs = pontuais.filter((e) => naData(e, data));
+              // Faixas da semana: cada período fica sempre na mesma altura dentro da semana
+              const domingo = new Date(ano, mes, n - data.getDay());
+              const sabado = new Date(ano, mes, n - data.getDay() + 6);
+              const barras = ativos.filter((e) => e.ini <= sabado && e.fim >= domingo);
+              const sab = data.getDay() === 6;
+              return (
+                <button
+                  key={n}
+                  data-d={n}
+                  className={`dia${sab ? ' sab' : ''}${dia === n ? ' sel' : ''}${barras.length ? ' com-periodo' : ''}`}
+                  onClick={() => setDia(dia === n ? null : n)}
+                  aria-label={`${n} de ${MESES[mes]}, ${evs.length + barras.length} eventos`}
+                >
+                  <span className="num">{n}</span>
+                  {barras.map((e) => {
+                    if (!naData(e, data)) return <span key={e.id} className="barra-per vazio-per" />;
+                    // Nome do período no 1º dia, no domingo e no dia 1 do mês
+                    const inicio = data.getTime() === e.ini.getTime() || data.getDay() === 0 || n === 1;
+                    const fim = data.getTime() === e.fim.getTime() || data.getDay() === 6 || n === fimMes.getDate();
+                    return (
+                      <span key={e.id} className={`barra-per${inicio ? ' ini' : ''}${fim ? ' fim' : ''}`} style={{ background: corPer(e) }}>
+                        {inicio ? e.titulo : ' '}
+                      </span>
+                    );
+                  })}
+                  {evs.map((e) => (
+                    <span key={e.id} className="ev"><Cor c={e.categoria} /><span className="evt">{e.titulo}</span></span>
+                  ))}
+                  <span className="mais" hidden />
+                </button>
+              );
+            })}
+          </div>
+          <div className="legenda">
+            <span><Cor c="L" />Igreja local</span>
+            <span><Cor c="A" />ACeAm</span>
+            <span><Cor c="B" />Igreja local + ACeAm</span>
+            <span><Cor c="C" />Aventureiros</span>
+          </div>
+        </section>
 
-      <main className="w lista">
-        {carregando && <p className="vazio">Carregando…</p>}
-        {erro && <p className="erro">{erro} <button className="btn-g" onClick={carregar}>Tentar de novo</button></p>}
-        {!carregando && !erro && porMes.every((m) => !m.length) && filtrando && <p className="vazio">Nada encontrado.</p>}
-        {!carregando &&
-          !erro &&
-          porMes.map((itens, i) => {
-            const mes = i + 1;
-            if (filtrando && !itens.length) return null;
-            const tema = temas[mes];
-            return (
-              <section key={mes}>
-                <div className="mh" id={`m${mes}`}>
-                  <h2>{MESES[i]}</h2>
-                  {admin ? (
-                    <button className="tema" onClick={() => setModal({ tipo: 'tema', mes })}>
-                      {tema || '+ tema do mês'}
-                    </button>
-                  ) : (
-                    tema && <span className="tema">{tema}</span>
-                  )}
-                </div>
-                {!itens.length && <p className="vazio">Nenhum evento.</p>}
-                {itens.map((e) => (
-                  <Linha key={e.id} e={e} admin={admin} onClick={() => abrirEvento(e)} />
+        <aside className="agenda">
+          <div className="numeros">
+            <div><b>{doMes.length}</b><small>no mês</small></div>
+            <div><b>{pontuais.filter((e) => e.ini.getDay() === 6 && e.ini.getMonth() === mes).length}</b><small>aos sábados</small></div>
+            <div><b>{doMes.filter((e) => e.categoria === 'C').length}</b><small>do clube</small></div>
+          </div>
+
+          {periodos.length > 0 && (
+            <>
+              <h4>Durante o mês</h4>
+              <p className="dica">Marque para mostrar a duração na grade.</p>
+              <div className="periodos">
+                {periodos.map((e) => (
+                  <label key={e.id} className={`periodo${marcados.has(e.id) ? ' on' : ''}`}>
+                    <input type="checkbox" checked={marcados.has(e.id)} onChange={() => marcar(e.id)} />
+                    {marcados.has(e.id) && <i className="amostra-cor" style={{ background: corPer(e) }} />}
+                    <span className="n">
+                      {e.titulo}
+                      <small><Cor c={e.categoria} />{dmy(e.ini)} a {dmy(e.fim)} · {e.dias} dias</small>
+                    </span>
+                    {podeEditar && (
+                      <button type="button" className="link" onClick={(x) => { x.preventDefault(); setModal({ tipo: 'evento', evento: e }); }}>Editar</button>
+                    )}
+                  </label>
                 ))}
-              </section>
+              </div>
+            </>
+          )}
+
+          <div className="agcab">
+            <h3>{diaSel ? `${dia} de ${MESES[mes]}` : `${MESES[mes]} em lista`}</h3>
+            {diaSel && <button className="link" onClick={() => setDia(null)}>Ver o mês todo</button>}
+          </div>
+          <p className="dica">
+            {diaSel ? `${DIAS[diaSel.getDay()]} · ${agenda.length} evento${agenda.length === 1 ? '' : 's'}` : 'Clique num dia da grade para ver só ele.'}
+          </p>
+          {carregando && <p className="vazio">Carregando…</p>}
+          {!carregando && !agenda.length && <p className="vazio">Nenhum evento.</p>}
+          {agenda.map((e) => {
+            const Tag = podeEditar ? 'button' : 'div';
+            return (
+              <Tag key={e.id} className={`item-ag${podeEditar ? ' editavel' : ''}`} onClick={podeEditar ? () => setModal({ tipo: 'evento', evento: e }) : undefined}>
+                <span className={`d${e.ini.getDay() === 6 ? ' sab' : ''}`}>{dd(e.ini.getDate())}<small>{DIAS[e.ini.getDay()]}</small></span>
+                <span className="n">
+                  {e.titulo}
+                  {(e.dias > 1 || e.local) && (
+                    <small>{[e.dias > 1 && `até ${dmy(e.fim)} (${DIAS[e.fim.getDay()]})`, e.local].filter(Boolean).join(' · ')}</small>
+                  )}
+                  <small className="origem"><Cor c={e.categoria} />{NOME[e.categoria]}</small>
+                </span>
+              </Tag>
             );
           })}
-      </main>
+        </aside>
+      </div>
 
       {aviso && <div className="toast">{aviso}</div>}
-
       {modal?.tipo === 'evento' && (
         <EventoModal
           evento={modal.evento}
-          ano={ANO}
+          ano={ano}
           categoriaPadrao={filtro || 'L'}
           onSalvar={salvarEvento}
           onExcluir={excluirEvento}
@@ -196,52 +305,13 @@ export default function Calendario({ ano: ANO, usuario }) {
       )}
       {modal?.tipo === 'tema' && (
         <TextoModal
-          titulo={`Tema de ${MESES[modal.mes - 1]}`}
+          titulo={`Tema de ${MESES[mes]}`}
           rotulo="Tema do mês (deixe vazio para tirar)"
-          valor={temas[modal.mes] || ''}
-          onSalvar={(t) => salvarTema(modal.mes, t)}
+          valor={tema || ''}
+          onSalvar={salvarTema}
           onFechar={() => setModal(null)}
         />
       )}
-    </>
-  );
-}
-
-function ordenar(l) {
-  return [...l].sort(
-    (a, b) =>
-      a.data_inicio.localeCompare(b.data_inicio) ||
-      (b.data_fim || b.data_inicio).localeCompare(a.data_fim || a.data_inicio) ||
-      a.id - b.id
-  );
-}
-
-function Linha({ e, admin, onClick }) {
-  const ini = paraData(e.data_inicio);
-  const fim = e.data_fim ? paraData(e.data_fim) : null;
-  const detalhes = [
-    fim && `até ${dd(fim.getDate())}/${dd(fim.getMonth() + 1)} (${DIAS[fim.getDay()]})`,
-    e.local,
-  ].filter(Boolean).join(' · ');
-  const Tag = admin ? 'button' : 'div';
-  return (
-    <Tag className={`ev${admin ? ' editavel' : ''}`} onClick={admin ? onClick : undefined}>
-      <span className={`d${ini.getDay() === 6 ? ' sab' : ''}`}>
-        {dd(ini.getDate())}
-        <small>{DIAS[ini.getDay()]}</small>
-      </span>
-      <span className="n">
-        {e.titulo}
-        {detalhes && <small>{detalhes}</small>}
-      </span>
-      {e.categoria === 'B' ? (
-        <span className="tags">
-          <span className="t tL">Igreja local</span>
-          <span className="t tA">ACeAm</span>
-        </span>
-      ) : (
-        <span className={`t t${e.categoria}`}>{ETIQUETA[e.categoria]}</span>
-      )}
-    </Tag>
+    </div>
   );
 }

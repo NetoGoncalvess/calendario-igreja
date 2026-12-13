@@ -1,280 +1,147 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as api from './api.js';
-import { MESES, DIAS, ETIQUETA, paraData, dd, semAcento } from './datas.js';
-import EventoModal from './components/EventoModal.jsx';
-import TextoModal from './components/TextoModal.jsx';
+import Calendario from './pages/Calendario.jsx';
+import Criancas from './pages/Criancas.jsx';
+import Mensalidades from './pages/Mensalidades.jsx';
+import Caixa from './pages/Caixa.jsx';
+import Usuarios from './pages/Usuarios.jsx';
+import Config from './pages/Config.jsx';
+import LoginModal from './components/LoginModal.jsx';
+import Modal from './components/Modal.jsx';
 
 const ANO = 2027;
-const FILTROS = [
-  ['', 'Todos'],
-  ['L', 'Igreja local'],
-  ['A', 'ACeAm'],
-  ['C', 'Aventureiros'],
+
+// Abas e quem pode ver cada uma (admin vê todas)
+const ABAS = [
+  { id: 'calendario', nome: 'Calendário', setores: null },
+  { id: 'criancas', nome: 'Crianças', setores: ['secretaria', 'tesouraria', 'caixa'] },
+  { id: 'mensalidades', nome: 'Mensalidades', setores: ['secretaria', 'tesouraria', 'caixa'] },
+  { id: 'caixa', nome: 'Caixa', setores: ['caixa', 'tesouraria'] },
+  { id: 'config', nome: 'Configuração', setores: ['tesouraria'] },
+  { id: 'usuarios', nome: 'Usuários', setores: ['admin'] },
 ];
 
-function passaFiltro(e, filtro) {
-  if (!filtro) return true;
-  if (e.categoria === filtro) return true;
-  return e.categoria === 'B' && (filtro === 'L' || filtro === 'A');
-}
+const lerHash = () => window.location.hash.replace('#', '') || 'calendario';
 
 export default function App() {
-  const [eventos, setEventos] = useState([]);
-  const [temas, setTemas] = useState({});
-  const [carregando, setCarregando] = useState(true);
-  const [erro, setErro] = useState('');
-  const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState('');
-  const [admin, setAdmin] = useState(!!api.getToken());
-  const [modal, setModal] = useState(null); // {tipo:'evento'|'tema'|'login', ...}
-  const [aviso, setAviso] = useState('');
+  const [usuario, setUsuario] = useState(api.getUsuario());
+  const [aba, setAba] = useState(lerHash());
+  const [modal, setModal] = useState(null); // 'login' | 'menu' | 'senha'
 
-  async function carregar() {
-    try {
-      const [ev, te] = await Promise.all([api.listarEventos(ANO), api.listarTemas(ANO)]);
-      setEventos(ev);
-      setTemas(te);
-      setErro('');
-    } catch (e) {
-      setErro('Não foi possível carregar o calendário. ' + e.message);
-    } finally {
-      setCarregando(false);
-    }
-  }
+  const abas = ABAS.filter((a) => !a.setores || api.temSetor(usuario, ...a.setores));
+  const atual = abas.find((a) => a.id === aba) ? aba : 'calendario';
 
   useEffect(() => {
-    carregar();
+    const h = () => setAba(lerHash());
+    const expirou = () => setUsuario(null);
+    window.addEventListener('hashchange', h);
+    window.addEventListener('sessao-expirada', expirou);
+    // Confere se o usuário ainda existe/está ativo e se os setores mudaram
+    if (api.getToken()) api.atualizarUsuario().then(setUsuario).catch(() => {});
+    return () => {
+      window.removeEventListener('hashchange', h);
+      window.removeEventListener('sessao-expirada', expirou);
+    };
   }, []);
 
-  function avisar(t) {
-    setAviso(t);
-    setTimeout(() => setAviso(''), 2500);
+  // Mantém a aba ativa visível na barra (celular)
+  useEffect(() => {
+    document.querySelector('.abas [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [atual, usuario]);
+
+  function irPara(id) {
+    window.location.hash = id === 'calendario' ? '' : id;
+    setAba(id);
+    window.scrollTo(0, 0);
   }
 
-  // Se o token expirou, volta para modo visualização
-  function tratarErro(e) {
-    if (!api.getToken()) setAdmin(false);
-    throw e;
-  }
-
-  const porMes = useMemo(() => {
-    const q = semAcento(busca.trim());
-    const lista = eventos.filter(
-      (e) => passaFiltro(e, filtro) && (!q || semAcento(e.titulo + ' ' + (e.local || '')).includes(q))
-    );
-    const meses = Array.from({ length: 12 }, () => []);
-    for (const e of lista) meses[paraData(e.data_inicio).getMonth()].push(e);
-    return meses;
-  }, [eventos, busca, filtro]);
-
-  const filtrando = !!(busca.trim() || filtro);
-
-  function abrirEvento(e) {
-    if (!admin) return;
-    setModal({ tipo: 'evento', evento: e });
-  }
-
-  async function salvarEvento(dados) {
-    const atual = modal.evento;
-    try {
-      if (atual?.id) {
-        const s = await api.salvarEvento(atual.id, dados);
-        setEventos((l) => ordenar(l.map((x) => (x.id === s.id ? s : x))));
-      } else {
-        const s = await api.criarEvento(dados);
-        setEventos((l) => ordenar([...l, s]));
-      }
-      setModal(null);
-      avisar('Salvo.');
-    } catch (e) {
-      tratarErro(e);
-    }
-  }
-
-  async function excluirEvento() {
-    const id = modal.evento.id;
-    try {
-      await api.excluirEvento(id);
-      setEventos((l) => l.filter((x) => x.id !== id));
-      setModal(null);
-      avisar('Evento excluído.');
-    } catch (e) {
-      tratarErro(e);
-    }
-  }
-
-  async function salvarTema(mes, tema) {
-    try {
-      await api.salvarTema(ANO, mes, tema);
-      setTemas((t) => {
-        const n = { ...t };
-        if (tema) n[mes] = tema;
-        else delete n[mes];
-        return n;
-      });
-      setModal(null);
-    } catch (e) {
-      tratarErro(e);
-    }
-  }
-
-  async function entrar(senha) {
-    await api.login(senha);
-    setAdmin(true);
-    setModal(null);
-    avisar('Modo de edição ativado.');
-  }
-
-  function sairAdmin() {
+  function sair() {
     api.sair();
-    setAdmin(false);
+    setUsuario(null);
+    setModal(null);
+    irPara('calendario');
   }
 
   return (
     <>
-      <header className="topo">
+      <header className="topo topo-app">
         <div className="w">
           <div className="linha">
-            <h1>Calendário AVT {ANO}</h1>
-            {admin ? (
-              <button className="btn-claro" onClick={sairAdmin}>Sair</button>
+            <h1>{atual === 'calendario' ? `Calendário AVT ${ANO}` : `AVT ${ANO}`}</h1>
+            {usuario ? (
+              <button className="btn-claro" onClick={() => setModal('menu')}>{usuario.nome.split(' ')[0]} ▾</button>
             ) : (
-              <button className="btn-claro" onClick={() => setModal({ tipo: 'login' })}>Entrar para editar</button>
+              <button className="btn-claro" onClick={() => setModal('login')}>Entrar</button>
             )}
           </div>
-          <p className="sub">
-            {eventos.length} eventos · igreja local, ACeAm e Clube de Aventureiros
-          </p>
-          <div className="barra">
-            <input
-              type="search"
-              placeholder="Buscar evento…"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              aria-label="Buscar"
-            />
-            <div className="seg">
-              {FILTROS.map(([k, n]) => (
-                <button key={k} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{n}</button>
+          {abas.length > 1 && (
+            <nav className="abas">
+              {abas.map((a) => (
+                <button key={a.id} aria-current={atual === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>{a.nome}</button>
               ))}
-            </div>
-            {admin && (
-              <button className="btn-novo" onClick={() => setModal({ tipo: 'evento', evento: null })}>
-                + Novo evento
-              </button>
-            )}
-          </div>
+            </nav>
+          )}
         </div>
       </header>
 
-      <nav className="meses">
-        {MESES.map((m, i) => (
-          <a key={m} href={`#m${i + 1}`}>{m.slice(0, 3)}</a>
-        ))}
-      </nav>
+      {atual === 'calendario' && <Calendario ano={ANO} usuario={usuario} />}
+      {atual === 'criancas' && <Criancas ano={ANO} usuario={usuario} />}
+      {atual === 'mensalidades' && <Mensalidades ano={ANO} usuario={usuario} />}
+      {atual === 'caixa' && <Caixa usuario={usuario} />}
+      {atual === 'config' && <Config ano={ANO} usuario={usuario} />}
+      {atual === 'usuarios' && <Usuarios />}
 
-      <main className="w lista">
-        {carregando && <p className="vazio">Carregando…</p>}
-        {erro && <p className="erro">{erro} <button className="btn-g" onClick={carregar}>Tentar de novo</button></p>}
-        {!carregando && !erro && porMes.every((m) => !m.length) && filtrando && <p className="vazio">Nada encontrado.</p>}
-        {!carregando &&
-          !erro &&
-          porMes.map((itens, i) => {
-            const mes = i + 1;
-            if (filtrando && !itens.length) return null;
-            const tema = temas[mes];
-            return (
-              <section key={mes}>
-                <div className="mh" id={`m${mes}`}>
-                  <h2>{MESES[i]}</h2>
-                  {admin ? (
-                    <button className="tema" onClick={() => setModal({ tipo: 'tema', mes })}>
-                      {tema || '+ tema do mês'}
-                    </button>
-                  ) : (
-                    tema && <span className="tema">{tema}</span>
-                  )}
-                </div>
-                {!itens.length && <p className="vazio">Nenhum evento.</p>}
-                {itens.map((e) => (
-                  <Linha key={e.id} e={e} admin={admin} onClick={() => abrirEvento(e)} />
-                ))}
-              </section>
-            );
-          })}
-      </main>
-
-      {aviso && <div className="toast">{aviso}</div>}
-
-      {modal?.tipo === 'evento' && (
-        <EventoModal
-          evento={modal.evento}
-          ano={ANO}
-          categoriaPadrao={filtro || 'L'}
-          onSalvar={salvarEvento}
-          onExcluir={excluirEvento}
-          onFechar={() => setModal(null)}
-        />
+      {modal === 'login' && <LoginModal onFechar={() => setModal(null)} onEntrou={(u) => { setUsuario(u); setModal(null); }} />}
+      {modal === 'menu' && (
+        <Modal titulo={usuario.nome} onFechar={() => setModal(null)}>
+          <p className="resumo-modal">Usuário: {usuario.login}</p>
+          <div className="acoes">
+            <button className="btn-g" onClick={() => setModal('senha')}>Trocar senha</button>
+            <button className="btn-x" onClick={sair}>Sair</button>
+            <button className="btn-p" onClick={() => setModal(null)}>Fechar</button>
+          </div>
+        </Modal>
       )}
-      {modal?.tipo === 'tema' && (
-        <TextoModal
-          titulo={`Tema de ${MESES[modal.mes - 1]}`}
-          rotulo="Tema do mês (deixe vazio para tirar)"
-          valor={temas[modal.mes] || ''}
-          onSalvar={(t) => salvarTema(modal.mes, t)}
-          onFechar={() => setModal(null)}
-        />
-      )}
-      {modal?.tipo === 'login' && (
-        <TextoModal
-          titulo="Entrar para editar"
-          rotulo="Senha"
-          tipo="password"
-          obrigatorio
-          botao="Entrar"
-          onSalvar={entrar}
-          onFechar={() => setModal(null)}
-        />
-      )}
+      {modal === 'senha' && <TrocarSenha onFechar={() => setModal(null)} />}
     </>
   );
 }
 
-function ordenar(l) {
-  return [...l].sort(
-    (a, b) =>
-      a.data_inicio.localeCompare(b.data_inicio) ||
-      (b.data_fim || b.data_inicio).localeCompare(a.data_fim || a.data_inicio) ||
-      a.id - b.id
-  );
-}
+function TrocarSenha({ onFechar }) {
+  const [atual, setAtual] = useState('');
+  const [nova, setNova] = useState('');
+  const [erro, setErro] = useState('');
+  const [ok, setOk] = useState(false);
 
-function Linha({ e, admin, onClick }) {
-  const ini = paraData(e.data_inicio);
-  const fim = e.data_fim ? paraData(e.data_fim) : null;
-  const detalhes = [
-    fim && `até ${dd(fim.getDate())}/${dd(fim.getMonth() + 1)} (${DIAS[fim.getDay()]})`,
-    e.local,
-  ].filter(Boolean).join(' · ');
-  const Tag = admin ? 'button' : 'div';
+  async function enviar(e) {
+    e.preventDefault();
+    setErro('');
+    try {
+      await api.trocarSenha(atual, nova);
+      setOk(true);
+    } catch (err) {
+      setErro(err.message);
+    }
+  }
+
   return (
-    <Tag className={`ev${admin ? ' editavel' : ''}`} onClick={admin ? onClick : undefined}>
-      <span className={`d${ini.getDay() === 6 ? ' sab' : ''}`}>
-        {dd(ini.getDate())}
-        <small>{DIAS[ini.getDay()]}</small>
-      </span>
-      <span className="n">
-        {e.titulo}
-        {detalhes && <small>{detalhes}</small>}
-      </span>
-      {e.categoria === 'B' ? (
-        <span className="tags">
-          <span className="t tL">Igreja local</span>
-          <span className="t tA">ACeAm</span>
-        </span>
+    <Modal titulo="Trocar senha" onFechar={onFechar}>
+      {ok ? (
+        <>
+          <p className="dica ok">Senha alterada.</p>
+          <div className="acoes"><button className="btn-p" onClick={onFechar}>Fechar</button></div>
+        </>
       ) : (
-        <span className={`t t${e.categoria}`}>{ETIQUETA[e.categoria]}</span>
+        <form onSubmit={enviar} className="form">
+          <label>Senha atual<input type="password" value={atual} onChange={(e) => setAtual(e.target.value)} required autoFocus /></label>
+          <label>Nova senha (mín. 6)<input type="password" value={nova} onChange={(e) => setNova(e.target.value)} minLength={6} required autoComplete="new-password" /></label>
+          {erro && <p className="erro">{erro}</p>}
+          <div className="acoes">
+            <button type="button" className="btn-g" onClick={onFechar}>Cancelar</button>
+            <button className="btn-p">Salvar</button>
+          </div>
+        </form>
       )}
-    </Tag>
+    </Modal>
   );
 }

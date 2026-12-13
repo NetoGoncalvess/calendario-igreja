@@ -30,5 +30,103 @@ export async function criarTabelas() {
       tema TEXT NOT NULL,
       PRIMARY KEY (ano, mes)
     );
+
+    -- ===== Usuários por setor =====
+    CREATE TABLE IF NOT EXISTS usuarios (
+      id         SERIAL PRIMARY KEY,
+      nome       TEXT NOT NULL,
+      login      TEXT NOT NULL UNIQUE,
+      senha_hash TEXT NOT NULL,
+      setores    TEXT[] NOT NULL DEFAULT '{}',
+      ativo      BOOLEAN NOT NULL DEFAULT true,
+      criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+
+    -- ===== Cadastro =====
+    CREATE TABLE IF NOT EXISTS responsaveis (
+      id         SERIAL PRIMARY KEY,
+      nome       TEXT NOT NULL,
+      telefone   TEXT,
+      criado_em  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por INT REFERENCES usuarios(id)
+    );
+    CREATE TABLE IF NOT EXISTS criancas (
+      id             SERIAL PRIMARY KEY,
+      nome           TEXT NOT NULL,
+      nascimento     DATE,
+      responsavel_id INT NOT NULL REFERENCES responsaveis(id),
+      ativo          BOOLEAN NOT NULL DEFAULT true,
+      criado_em      TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por     INT REFERENCES usuarios(id)
+    );
+
+    -- ===== Comprovantes (fotos/PDF) =====
+    CREATE TABLE IF NOT EXISTS anexos (
+      id         SERIAL PRIMARY KEY,
+      nome       TEXT NOT NULL,
+      mime       TEXT NOT NULL,
+      tamanho    INT NOT NULL,
+      dados      BYTEA NOT NULL,
+      criado_em  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por INT REFERENCES usuarios(id)
+    );
+
+    -- ===== Configuração (valores por ano) =====
+    CREATE TABLE IF NOT EXISTS config (
+      chave TEXT PRIMARY KEY,
+      valor JSONB NOT NULL
+    );
+
+    -- ===== Cobranças: mensalidades e AVENTURI =====
+    CREATE TABLE IF NOT EXISTS cobrancas (
+      id            SERIAL PRIMARY KEY,
+      crianca_id    INT NOT NULL REFERENCES criancas(id),
+      tipo          TEXT NOT NULL CHECK (tipo IN ('MENSALIDADE','AVENTURI')),
+      ano           INT NOT NULL,
+      mes           INT,
+      valor         INT NOT NULL,           -- centavos, já com desconto
+      desconto      INT NOT NULL DEFAULT 0, -- centavos
+      vencimento    DATE,
+      cancelada     BOOLEAN NOT NULL DEFAULT false,
+      cancel_motivo TEXT,
+      criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por    INT REFERENCES usuarios(id)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_cobranca
+      ON cobrancas (crianca_id, tipo, ano, COALESCE(mes, 0)) WHERE NOT cancelada;
+
+    -- Pagamento (baixa): só existe com comprovante
+    CREATE TABLE IF NOT EXISTS pagamentos (
+      id            SERIAL PRIMARY KEY,
+      cobranca_id   INT NOT NULL REFERENCES cobrancas(id),
+      valor         INT NOT NULL CHECK (valor > 0),
+      data          DATE NOT NULL,
+      forma         TEXT NOT NULL,
+      anexo_id      INT NOT NULL REFERENCES anexos(id),
+      cancelado     BOOLEAN NOT NULL DEFAULT false,
+      cancel_motivo TEXT,
+      criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por    INT REFERENCES usuarios(id)
+    );
+
+    -- ===== Caixa do clube =====
+    -- ENTRADA: já nasce FINALIZADA.
+    -- SAIDA: nasce ABERTA (dinheiro com a pessoa) e só fica FINALIZADA com o comprovante da compra.
+    CREATE TABLE IF NOT EXISTS caixa (
+      id             SERIAL PRIMARY KEY,
+      tipo           TEXT NOT NULL CHECK (tipo IN ('ENTRADA','SAIDA')),
+      data           DATE NOT NULL,
+      descricao      TEXT NOT NULL,
+      valor          INT NOT NULL CHECK (valor > 0), -- entrada: valor; saída: quanto a pessoa pegou
+      pessoa         TEXT,                            -- quem pegou o dinheiro (saída)
+      status         TEXT NOT NULL CHECK (status IN ('ABERTA','FINALIZADA','CANCELADA')),
+      valor_gasto    INT,                             -- saída finalizada: quanto gastou de verdade
+      anexo_id       INT REFERENCES anexos(id),
+      finalizado_em  TIMESTAMPTZ,
+      finalizado_por INT REFERENCES usuarios(id),
+      cancel_motivo  TEXT,
+      criado_em      TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por     INT REFERENCES usuarios(id)
+    );
   `);
 }

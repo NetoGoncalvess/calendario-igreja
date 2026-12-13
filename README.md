@@ -41,6 +41,26 @@ Crie o repositório (ex.: `NetoGoncalvess/calendario-igreja`) e envie a pasta in
 
 As tabelas são criadas sozinhas quando o servidor sobe.
 
+
+## Financeiro (Clube de Aventureiros)
+
+Login individual, cada usuário liberado só nos setores dele:
+
+| Setor | O que pode |
+|---|---|
+| Administrador | Tudo, inclusive criar usuários |
+| Calendário | Criar, editar e excluir eventos |
+| Secretaria | Cadastro de crianças e responsáveis |
+| Tesouraria | Valores, mensalidades, AVENTURI, baixas |
+| Caixa | Entradas e saídas do caixa |
+
+- **Primeiro acesso:** usuário `admin` com a senha da variável `ADMIN_PASSWORD`. Depois crie os outros em **Usuários** e troque a sua senha no menu do seu nome.
+- **Configuração:** valor da mensalidade (fev–nov), % de desconto do 2º filho em diante, valor do AVENTURI. "Salvar e gerar cobranças" cria as cobranças de todas as crianças. Mudou o valor? Gere de novo: só muda o que ainda não tem pagamento.
+- **Baixa:** só com comprovante (foto ou PDF). AVENTURI aceita parcelas: cada baixa abate do total.
+- **Caixa:** saída nasce "em aberto" com o nome de quem pegou; só finaliza com o comprovante da compra e o valor gasto (mostra troco ou reembolso). Mensalidades pagas entram no caixa sozinhas.
+- Nada é apagado: pagamento ou lançamento errado é **cancelado com motivo** e fica no histórico.
+- Comprovantes ficam no próprio PostgreSQL (fotos comprimidas no celular antes de enviar).
+
 ## Rodar no PC
 
 ```

@@ -1,34 +1,28 @@
 import express from 'express';
 import cors from 'cors';
-import jwt from 'jsonwebtoken';
 import 'dotenv/config';
 import path from 'path';
 import { existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { pool, criarTabelas } from './db.js';
 import { cargaInicial } from './carga.js';
+import { lerUsuario, exige, garantirAdmin } from './auth.js';
+import rotasUsuarios from './routes/usuarios.js';
+import rotasFinanceiro from './routes/financeiro.js';
+import rotasCaixa from './routes/caixa.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
-const SECRET = process.env.JWT_SECRET || 'troque-este-segredo';
-const SENHA = process.env.ADMIN_PASSWORD;
 
 const origens = (process.env.FRONTEND_URL || '*').split(',').map((s) => s.trim());
 app.use(cors({ origin: origens.includes('*') ? true : origens }));
-app.use(express.json());
+app.use(express.json({ limit: '8mb' })); // comprovantes vêm em base64
+app.use(lerUsuario);
 
 const CATEGORIAS = ['L', 'A', 'B', 'C'];
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
-function exigeAdmin(req, res, next) {
-  const token = (req.headers.authorization || '').replace('Bearer ', '');
-  try {
-    jwt.verify(token, SECRET);
-    next();
-  } catch {
-    res.status(401).json({ erro: 'Faça login para editar.' });
-  }
-}
+const exigeAdmin = exige('calendario'); // quem pode editar o calendário
 
 function validar(b) {
   const titulo = String(b.titulo || '').trim();
@@ -46,11 +40,9 @@ function validar(b) {
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
-app.post('/api/login', (req, res) => {
-  if (!SENHA) return res.status(500).json({ erro: 'ADMIN_PASSWORD não configurada no servidor.' });
-  if (req.body?.senha !== SENHA) return res.status(401).json({ erro: 'Senha incorreta.' });
-  res.json({ token: jwt.sign({ admin: true }, SECRET, { expiresIn: '30d' }) });
-});
+app.use('/api', rotasUsuarios);
+app.use('/api', rotasFinanceiro);
+app.use('/api', rotasCaixa);
 
 app.get('/api/eventos', async (req, res) => {
   const ano = parseInt(req.query.ano) || 2027;
@@ -151,6 +143,7 @@ async function iniciar() {
     try {
       await criarTabelas();
       await cargaInicial(pool);
+      await garantirAdmin();
       app.listen(PORT, () => console.log(`API do calendário na porta ${PORT}`));
       return;
     } catch (e) {

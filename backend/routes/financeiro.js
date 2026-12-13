@@ -1,0 +1,316 @@
+import { Router } from 'express';
+import { pool } from '../db.js';
+import { exige } from '../auth.js';
+
+const r = Router();
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const FORMAS = ['Pix', 'Dinheiro', 'Cartão', 'Transferência'];
+const VER = ['secretaria', 'tesouraria', 'caixa']; // quem pode ver o financeiro
+const MIMES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+const MAX_ANEXO = 5 * 1024 * 1024;
+
+const centavos = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+const texto = (v) => String(v ?? '').trim();
+
+// ---------- Comprovantes ----------
+r.post('/anexos', exige('tesouraria', 'caixa'), async (req, res) => {
+  const nome = texto(req.body?.nome) || 'comprovante';
+  const mime = texto(req.body?.mime);
+  if (!MIMES.includes(mime)) return res.status(400).json({ erro: 'Envie foto (JPG/PNG) ou PDF.' });
+  const dados = Buffer.from(String(req.body?.base64 || ''), 'base64');
+  if (!dados.length) return res.status(400).json({ erro: 'Arquivo vazio.' });
+  if (dados.length > MAX_ANEXO) return res.status(400).json({ erro: 'Arquivo maior que 5 MB.' });
+  const { rows } = await pool.query(
+    'INSERT INTO anexos (nome, mime, tamanho, dados, criado_por) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+    [nome.slice(0, 120), mime, dados.length, dados, req.usuario.id]
+  );
+  res.status(201).json({ id: rows[0].id });
+});
+
+r.get('/anexos/:id', exige(...VER), async (req, res) => {
+  const { rows } = await pool.query('SELECT nome, mime, dados FROM anexos WHERE id=$1', [req.params.id]);
+  if (!rows.length) return res.status(404).json({ erro: 'Comprovante não encontrado.' });
+  res.set('Content-Type', rows[0].mime);
+  res.set('Content-Disposition', `inline; filename="${encodeURIComponent(rows[0].nome)}"`);
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.send(rows[0].dados);
+});
+
+// ---------- Configuração de valores ----------
+const CONFIG_PADRAO = {
+  mensalidade: 0,           // centavos
+  meses: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  dia_vencimento: 10,
+  desconto_irmao_pct: 0,    // % de desconto do 2º filho em diante
+  aventuri: 0,              // centavos (valor total)
+  aventuri_vencimento: null,
+  aventuri_desconto_irmao: false,
+};
+
+async function lerConfig(ano) {
+  const { rows } = await pool.query('SELECT valor FROM config WHERE chave=$1', [`financeiro_${ano}`]);
+  return { ...CONFIG_PADRAO, ...(rows[0]?.valor || {}) };
+}
+
+r.get('/config/:ano', exige(...VER), async (req, res) => res.json(await lerConfig(Number(req.params.ano))));
+
+r.put('/config/:ano', exige('tesouraria'), async (req, res) => {
+  const ano = Number(req.params.ano);
+  const b = req.body || {};
+  const c = {
+    mensalidade: centavos(b.mensalidade),
+    meses: (Array.isArray(b.meses) ? b.meses : []).map(Number).filter((m) => m >= 1 && m <= 12).sort((a, z) => a - z),
+    dia_vencimento: Math.min(28, Math.max(1, Number(b.dia_vencimento) || 10)),
+    desconto_irmao_pct: Math.min(100, Math.max(0, Number(b.desconto_irmao_pct) || 0)),
+    aventuri: centavos(b.aventuri),
+    aventuri_vencimento: DATA.test(b.aventuri_vencimento || '') ? b.aventuri_vencimento : null,
+    aventuri_desconto_irmao: !!b.aventuri_desconto_irmao,
+  };
+  if (c.mensalidade === null || c.aventuri === null) return res.status(400).json({ erro: 'Valores inválidos.' });
+  await pool.query(
+    `INSERT INTO config (chave, valor) VALUES ($1,$2) ON CONFLICT (chave) DO UPDATE SET valor=EXCLUDED.valor`,
+    [`financeiro_${ano}`, c]
+  );
+  res.json(c);
+});
+
+// Gera (ou atualiza) as cobranças do ano para todas as crianças ativas.
+// Cobrança que já tem pagamento não muda de valor.
+export async function gerarCobrancas(ano, usuarioId) {
+  const c = await lerConfig(ano);
+  const { rows: criancas } = await pool.query(
+    `SELECT id, responsavel_id,
+            ROW_NUMBER() OVER (PARTITION BY responsavel_id ORDER BY id) - 1 AS ordem_irmao
+     FROM criancas WHERE ativo ORDER BY id`
+  );
+  const pad = (n) => String(n).padStart(2, '0');
+  let criadas = 0, atualizadas = 0;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const k of criancas) {
+      const irmao = Number(k.ordem_irmao) > 0;
+      const itens = [];
+      if (c.mensalidade > 0) {
+        const desc = irmao ? Math.round((c.mensalidade * c.desconto_irmao_pct) / 100) : 0;
+        for (const mes of c.meses) {
+          itens.push({ tipo: 'MENSALIDADE', mes, valor: c.mensalidade - desc, desconto: desc, venc: `${ano}-${pad(mes)}-${pad(c.dia_vencimento)}` });
+        }
+      }
+      if (c.aventuri > 0) {
+        const desc = irmao && c.aventuri_desconto_irmao ? Math.round((c.aventuri * c.desconto_irmao_pct) / 100) : 0;
+        itens.push({ tipo: 'AVENTURI', mes: null, valor: c.aventuri - desc, desconto: desc, venc: c.aventuri_vencimento });
+      }
+      for (const it of itens) {
+        const { rows } = await client.query(
+          `SELECT id, valor, desconto, vencimento,
+                  EXISTS (SELECT 1 FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado) AS tem_pagto
+           FROM cobrancas c WHERE crianca_id=$1 AND tipo=$2 AND ano=$3 AND COALESCE(mes,0)=$4 AND NOT cancelada`,
+          [k.id, it.tipo, ano, it.mes || 0]
+        );
+        if (!rows.length) {
+          await client.query(
+            `INSERT INTO cobrancas (crianca_id, tipo, ano, mes, valor, desconto, vencimento, criado_por)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [k.id, it.tipo, ano, it.mes, it.valor, it.desconto, it.venc, usuarioId]
+          );
+          criadas++;
+        } else if (!rows[0].tem_pagto && (rows[0].valor !== it.valor || rows[0].desconto !== it.desconto || rows[0].vencimento !== it.venc)) {
+          await client.query('UPDATE cobrancas SET valor=$1, desconto=$2, vencimento=$3 WHERE id=$4', [it.valor, it.desconto, it.venc, rows[0].id]);
+          atualizadas++;
+        }
+      }
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+  return { criadas, atualizadas };
+}
+
+r.post('/cobrancas/gerar/:ano', exige('tesouraria'), async (req, res) => {
+  res.json(await gerarCobrancas(Number(req.params.ano), req.usuario.id));
+});
+
+// ---------- Responsáveis e crianças ----------
+r.get('/criancas', exige(...VER), async (req, res) => {
+  const ano = Number(req.query.ano) || 2027;
+  const { rows } = await pool.query(
+    `SELECT k.id, k.nome, k.nascimento, k.ativo, k.responsavel_id,
+            r.nome AS responsavel, r.telefone,
+            COALESCE(SUM(c.valor) FILTER (WHERE NOT c.cancelada AND (c.vencimento IS NULL OR c.vencimento <= CURRENT_DATE)), 0)::int AS devido_ate_hoje,
+            COALESCE(SUM(p.pago), 0)::int AS pago
+     FROM criancas k
+     JOIN responsaveis r ON r.id = k.responsavel_id
+     LEFT JOIN cobrancas c ON c.crianca_id = k.id AND c.ano = $1
+     LEFT JOIN LATERAL (SELECT SUM(valor) AS pago FROM pagamentos WHERE cobranca_id = c.id AND NOT cancelado AND NOT c.cancelada) p ON true
+     GROUP BY k.id, r.id
+     ORDER BY k.ativo DESC, k.nome`,
+    [ano]
+  );
+  res.json(rows);
+});
+
+r.get('/responsaveis', exige(...VER), async (_req, res) => {
+  const { rows } = await pool.query('SELECT id, nome, telefone FROM responsaveis ORDER BY nome');
+  res.json(rows);
+});
+
+async function salvarResponsavel(client, b, usuarioId) {
+  if (b.responsavel_id) {
+    const nome = texto(b.responsavel);
+    if (nome) await client.query('UPDATE responsaveis SET nome=$1, telefone=$2 WHERE id=$3', [nome, texto(b.telefone) || null, b.responsavel_id]);
+    return Number(b.responsavel_id);
+  }
+  const nome = texto(b.responsavel);
+  if (!nome) throw Object.assign(new Error('Informe o nome do pai/responsável.'), { status: 400 });
+  const { rows } = await client.query(
+    'INSERT INTO responsaveis (nome, telefone, criado_por) VALUES ($1,$2,$3) RETURNING id',
+    [nome, texto(b.telefone) || null, usuarioId]
+  );
+  return rows[0].id;
+}
+
+r.post('/criancas', exige('secretaria'), async (req, res) => {
+  const b = req.body || {};
+  const nome = texto(b.nome);
+  if (!nome) return res.status(400).json({ erro: 'Informe o nome da criança.' });
+  const nascimento = DATA.test(b.nascimento || '') ? b.nascimento : null;
+  const client = await pool.connect();
+  let id;
+  try {
+    await client.query('BEGIN');
+    const rid = await salvarResponsavel(client, b, req.usuario.id);
+    const { rows } = await client.query(
+      'INSERT INTO criancas (nome, nascimento, responsavel_id, criado_por) VALUES ($1,$2,$3,$4) RETURNING id',
+      [nome, nascimento, rid, req.usuario.id]
+    );
+    id = rows[0].id;
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    if (e.status) return res.status(e.status).json({ erro: e.message });
+    throw e;
+  } finally {
+    client.release();
+  }
+  // Já cria as cobranças do ano, se os valores estiverem configurados
+  const ano = Number(b.ano) || new Date().getFullYear();
+  await gerarCobrancas(ano, req.usuario.id);
+  res.status(201).json({ id });
+});
+
+r.put('/criancas/:id', exige('secretaria'), async (req, res) => {
+  const b = req.body || {};
+  const id = Number(req.params.id);
+  const nome = texto(b.nome);
+  if (!nome) return res.status(400).json({ erro: 'Informe o nome da criança.' });
+  const nascimento = DATA.test(b.nascimento || '') ? b.nascimento : null;
+  const ativo = b.ativo !== false;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const rid = await salvarResponsavel(client, b, req.usuario.id);
+    const { rowCount } = await client.query(
+      'UPDATE criancas SET nome=$1, nascimento=$2, responsavel_id=$3, ativo=$4 WHERE id=$5',
+      [nome, nascimento, rid, ativo, id]
+    );
+    if (!rowCount) throw Object.assign(new Error('Criança não encontrada.'), { status: 404 });
+    if (!ativo) {
+      // Desligada: cancela as cobranças que ainda vão vencer e não têm pagamento
+      await client.query(
+        `UPDATE cobrancas c SET cancelada=true, cancel_motivo='Criança desligada do clube'
+         WHERE c.crianca_id=$1 AND NOT c.cancelada AND (c.vencimento IS NULL OR c.vencimento > CURRENT_DATE)
+           AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado)`,
+        [id]
+      );
+    }
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK');
+    if (e.status) return res.status(e.status).json({ erro: e.message });
+    throw e;
+  } finally {
+    client.release();
+  }
+  res.json({ id });
+});
+
+// ---------- Cobranças e baixas ----------
+r.get('/cobrancas', exige(...VER), async (req, res) => {
+  const ano = Number(req.query.ano) || 2027;
+  const filtros = ['c.ano = $1'];
+  const params = [ano];
+  if (req.query.crianca_id) { params.push(Number(req.query.crianca_id)); filtros.push(`c.crianca_id = $${params.length}`); }
+  if (req.query.tipo) { params.push(String(req.query.tipo)); filtros.push(`c.tipo = $${params.length}`); }
+  if (req.query.mes) { params.push(Number(req.query.mes)); filtros.push(`c.mes = $${params.length}`); }
+  const { rows } = await pool.query(
+    `SELECT c.id, c.crianca_id, k.nome AS crianca, r.nome AS responsavel, r.telefone,
+            c.tipo, c.ano, c.mes, c.valor, c.desconto, c.vencimento, c.cancelada, c.cancel_motivo,
+            COALESCE((SELECT SUM(valor) FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado), 0)::int AS pago,
+            COALESCE((SELECT json_agg(json_build_object(
+                'id', p.id, 'valor', p.valor, 'data', p.data, 'forma', p.forma, 'anexo_id', p.anexo_id,
+                'cancelado', p.cancelado, 'cancel_motivo', p.cancel_motivo, 'por', u.nome) ORDER BY p.data, p.id)
+              FROM pagamentos p LEFT JOIN usuarios u ON u.id = p.criado_por WHERE p.cobranca_id=c.id), '[]') AS pagamentos
+     FROM cobrancas c
+     JOIN criancas k ON k.id = c.crianca_id
+     JOIN responsaveis r ON r.id = k.responsavel_id
+     WHERE ${filtros.join(' AND ')}
+     ORDER BY k.nome, c.tipo DESC, c.mes NULLS LAST`,
+    params
+  );
+  res.json(rows);
+});
+
+r.post('/cobrancas/:id/pagamentos', exige('tesouraria'), async (req, res) => {
+  const id = Number(req.params.id);
+  const b = req.body || {};
+  const valor = centavos(b.valor);
+  if (!valor) return res.status(400).json({ erro: 'Informe o valor pago.' });
+  if (!DATA.test(b.data || '')) return res.status(400).json({ erro: 'Informe a data do pagamento.' });
+  if (!FORMAS.includes(b.forma)) return res.status(400).json({ erro: 'Forma de pagamento inválida.' });
+  if (!b.anexo_id) return res.status(400).json({ erro: 'A baixa só pode ser feita com o comprovante anexado.' });
+  const { rows } = await pool.query(
+    `SELECT c.valor, c.cancelada,
+            COALESCE((SELECT SUM(valor) FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado), 0)::int AS pago
+     FROM cobrancas c WHERE c.id=$1`, [id]
+  );
+  if (!rows.length) return res.status(404).json({ erro: 'Cobrança não encontrada.' });
+  if (rows[0].cancelada) return res.status(400).json({ erro: 'Cobrança cancelada.' });
+  const restante = rows[0].valor - rows[0].pago;
+  if (valor > restante) return res.status(400).json({ erro: `O valor passa do que falta pagar (${(restante / 100).toFixed(2).replace('.', ',')}).` });
+  const { rows: p } = await pool.query(
+    'INSERT INTO pagamentos (cobranca_id, valor, data, forma, anexo_id, criado_por) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
+    [id, valor, b.data, b.forma, Number(b.anexo_id), req.usuario.id]
+  );
+  res.status(201).json({ id: p[0].id });
+});
+
+r.post('/pagamentos/:id/cancelar', exige('tesouraria'), async (req, res) => {
+  const motivo = texto(req.body?.motivo);
+  if (!motivo) return res.status(400).json({ erro: 'Informe o motivo.' });
+  const { rowCount } = await pool.query(
+    'UPDATE pagamentos SET cancelado=true, cancel_motivo=$1 WHERE id=$2 AND NOT cancelado', [motivo, req.params.id]
+  );
+  if (!rowCount) return res.status(404).json({ erro: 'Pagamento não encontrado.' });
+  res.json({ ok: true });
+});
+
+r.post('/cobrancas/:id/cancelar', exige('tesouraria'), async (req, res) => {
+  const motivo = texto(req.body?.motivo);
+  if (!motivo) return res.status(400).json({ erro: 'Informe o motivo.' });
+  const { rows } = await pool.query(
+    'SELECT 1 FROM pagamentos WHERE cobranca_id=$1 AND NOT cancelado LIMIT 1', [req.params.id]
+  );
+  if (rows.length) return res.status(400).json({ erro: 'Essa cobrança tem pagamento. Cancele o pagamento antes.' });
+  const { rowCount } = await pool.query(
+    'UPDATE cobrancas SET cancelada=true, cancel_motivo=$1 WHERE id=$2 AND NOT cancelada', [motivo, req.params.id]
+  );
+  if (!rowCount) return res.status(404).json({ erro: 'Cobrança não encontrada.' });
+  res.json({ ok: true });
+});
+
+export default r;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api.js';
-import { reais, paraCentavos, paraCampo, hoje, dataBR, enviarArquivo } from '../util.js';
+import { reais, paraCentavos, paraCampo, hoje, dataBR, enviarArquivo, nomeCobranca } from '../util.js';
 import { MESES } from '../datas.js';
 import Modal from '../components/Modal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
@@ -39,7 +39,7 @@ export default function Caixa({ usuario }) {
     ...lancamentos.map((l) => ({ ...l, chave: `c${l.id}` })),
     ...pagamentos.map((p) => ({
       chave: `p${p.id}`, origem: 'mensalidade', tipo: 'ENTRADA', status: 'FINALIZADA', data: p.data, valor: p.valor,
-      descricao: `${p.tipo === 'AVENTURI' ? 'AVENTURI' : `Mensalidade ${MESES[p.mes - 1]}`} · ${p.crianca}`,
+      descricao: `${nomeCobranca(p)} · ${p.crianca}`,
       anexo_id: p.anexo_id, por: p.por, forma: p.forma,
     })),
   ].sort((a, b) => b.data.localeCompare(a.data));

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api.js';
-import { reais, dataBR, situacao, nomeCobranca } from '../util.js';
+import { reais, dataBR, situacao, nomeCobranca, visivel } from '../util.js';
 import { semAcento } from '../datas.js';
 import Modal from '../components/Modal.jsx';
 import BaixaModal from '../components/BaixaModal.jsx';
@@ -194,7 +194,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
 
   async function carregar() {
     try {
-      setCobs(await api.listarCobrancas(ano, { crianca_id: k.id }));
+      setCobs((await api.listarCobrancas(ano, { crianca_id: k.id })).filter(visivel));
     } catch (e) {
       setErro(e.message);
     }

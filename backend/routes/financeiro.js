@@ -38,8 +38,11 @@ r.get('/anexos/:id', exige(...VER), async (req, res) => {
 
 // ---------- Configuração de valores ----------
 const CONFIG_PADRAO = {
+  inscricao: 0,             // centavos — cobrada em fevereiro, valor próprio
+  inscricao_vencimento: null,
+  inscricao_desconto_irmao: false,
   mensalidade: 0,           // centavos
-  meses: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  meses: [3, 4, 5, 6, 7, 8, 9, 10, 11], // fevereiro é o mês da inscrição
   dia_vencimento: 10,
   desconto_irmao_pct: 0,    // % de desconto do 2º filho em diante
   aventuri: 0,              // centavos (valor total)
@@ -58,6 +61,9 @@ r.put('/config/:ano', exige('tesouraria'), async (req, res) => {
   const ano = Number(req.params.ano);
   const b = req.body || {};
   const c = {
+    inscricao: centavos(b.inscricao ?? 0),
+    inscricao_vencimento: DATA.test(b.inscricao_vencimento || '') ? b.inscricao_vencimento : null,
+    inscricao_desconto_irmao: !!b.inscricao_desconto_irmao,
     mensalidade: centavos(b.mensalidade),
     meses: (Array.isArray(b.meses) ? b.meses : []).map(Number).filter((m) => m >= 1 && m <= 12).sort((a, z) => a - z),
     dia_vencimento: Math.min(28, Math.max(1, Number(b.dia_vencimento) || 10)),
@@ -66,7 +72,7 @@ r.put('/config/:ano', exige('tesouraria'), async (req, res) => {
     aventuri_vencimento: DATA.test(b.aventuri_vencimento || '') ? b.aventuri_vencimento : null,
     aventuri_desconto_irmao: !!b.aventuri_desconto_irmao,
   };
-  if (c.mensalidade === null || c.aventuri === null) return res.status(400).json({ erro: 'Valores inválidos.' });
+  if (c.inscricao === null || c.mensalidade === null || c.aventuri === null) return res.status(400).json({ erro: 'Valores inválidos.' });
   await pool.query(
     `INSERT INTO config (chave, valor) VALUES ($1,$2) ON CONFLICT (chave) DO UPDATE SET valor=EXCLUDED.valor`,
     [`financeiro_${ano}`, c]
@@ -84,13 +90,17 @@ export async function gerarCobrancas(ano, usuarioId) {
      FROM criancas WHERE ativo ORDER BY id`
   );
   const pad = (n) => String(n).padStart(2, '0');
-  let criadas = 0, atualizadas = 0;
+  let criadas = 0, atualizadas = 0, canceladas = 0;
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     for (const k of criancas) {
       const irmao = Number(k.ordem_irmao) > 0;
       const itens = [];
+      if (c.inscricao > 0) {
+        const desc = irmao && c.inscricao_desconto_irmao ? Math.round((c.inscricao * c.desconto_irmao_pct) / 100) : 0;
+        itens.push({ tipo: 'INSCRICAO', mes: null, valor: c.inscricao - desc, desconto: desc, venc: c.inscricao_vencimento || `${ano}-02-${pad(c.dia_vencimento)}` });
+      }
       if (c.mensalidade > 0) {
         const desc = irmao ? Math.round((c.mensalidade * c.desconto_irmao_pct) / 100) : 0;
         for (const mes of c.meses) {
@@ -101,6 +111,16 @@ export async function gerarCobrancas(ano, usuarioId) {
         const desc = irmao && c.aventuri_desconto_irmao ? Math.round((c.aventuri * c.desconto_irmao_pct) / 100) : 0;
         itens.push({ tipo: 'AVENTURI', mes: null, valor: c.aventuri - desc, desconto: desc, venc: c.aventuri_vencimento });
       }
+      // Tira (cancela) o que saiu da configuração — ex.: mês desmarcado — se ainda não tem pagamento
+      const chaves = itens.map((it) => `${it.tipo}:${it.mes || 0}`);
+      const { rowCount: removidas } = await client.query(
+        `UPDATE cobrancas c SET cancelada=true, cancel_motivo='Retirada da configuração'
+         WHERE c.crianca_id=$1 AND c.ano=$2 AND NOT c.cancelada
+           AND NOT (c.tipo || ':' || COALESCE(c.mes,0)) = ANY($3::text[])
+           AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.cobranca_id=c.id AND NOT p.cancelado)`,
+        [k.id, ano, chaves]
+      );
+      canceladas += removidas;
       for (const it of itens) {
         const { rows } = await client.query(
           `SELECT id, valor, desconto, vencimento,
@@ -128,7 +148,7 @@ export async function gerarCobrancas(ano, usuarioId) {
   } finally {
     client.release();
   }
-  return { criadas, atualizadas };
+  return { criadas, atualizadas, canceladas };
 }
 
 r.post('/cobrancas/gerar/:ano', exige('tesouraria'), async (req, res) => {
@@ -267,7 +287,7 @@ r.get('/cobrancas', exige(...VER), async (req, res) => {
      JOIN criancas k ON k.id = c.crianca_id
      JOIN responsaveis r ON r.id = k.responsavel_id
      WHERE ${filtros.join(' AND ')}
-     ORDER BY k.nome, c.tipo DESC, c.mes NULLS LAST`,
+     ORDER BY k.nome, CASE c.tipo WHEN 'INSCRICAO' THEN 0 WHEN 'MENSALIDADE' THEN 1 ELSE 2 END, c.mes`,
     params
   );
   res.json(rows);

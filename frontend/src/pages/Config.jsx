@@ -11,7 +11,14 @@ export default function Config({ ano }) {
 
   useEffect(() => {
     api.lerConfig(ano)
-      .then((c) => setF({ ...c, mensalidade: paraCampo(c.mensalidade), aventuri: paraCampo(c.aventuri), aventuri_vencimento: c.aventuri_vencimento || '' }))
+      .then((c) => setF({
+        ...c,
+        inscricao: paraCampo(c.inscricao),
+        inscricao_vencimento: c.inscricao_vencimento || `${ano}-02-10`,
+        mensalidade: paraCampo(c.mensalidade),
+        aventuri: paraCampo(c.aventuri),
+        aventuri_vencimento: c.aventuri_vencimento || '',
+      }))
       .catch((e) => setErro(e.message));
   }, [ano]);
 
@@ -27,14 +34,14 @@ export default function Config({ ano }) {
     e.preventDefault();
     setErro('');
     setMsg('');
-    const mensalidade = paraCentavos(f.mensalidade);
-    const aventuri = paraCentavos(f.aventuri);
-    if (mensalidade === null || aventuri === null) return setErro('Confira os valores.');
+    const inscricao = paraCentavos(f.inscricao) ?? 0;
+    const mensalidade = paraCentavos(f.mensalidade) ?? 0;
+    const aventuri = paraCentavos(f.aventuri) ?? 0;
     setAguarde(true);
     try {
-      await api.salvarConfig(ano, { ...f, mensalidade, aventuri, desconto_irmao_pct: Number(f.desconto_irmao_pct) || 0, aventuri_vencimento: f.aventuri_vencimento || null });
+      await api.salvarConfig(ano, { ...f, inscricao, mensalidade, aventuri, desconto_irmao_pct: Number(f.desconto_irmao_pct) || 0, aventuri_vencimento: f.aventuri_vencimento || null });
       const r = await api.gerarCobrancas(ano);
-      setMsg(`Salvo. ${r.criadas} cobranças criadas e ${r.atualizadas} atualizadas. Cobranças que já têm pagamento não mudam de valor.`);
+      setMsg(`Salvo. ${r.criadas} cobranças criadas, ${r.atualizadas} atualizadas e ${r.canceladas} retiradas. Cobranças que já têm pagamento não mudam.`);
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -47,6 +54,15 @@ export default function Config({ ano }) {
       <div className="cab"><div><h2>Configuração {ano}</h2><p className="sub2">Valores das mensalidades e do AVENTURI</p></div></div>
       <form onSubmit={salvar} className="form form-larga">
         <section className="bloco">
+          <h3>Inscrição (fevereiro)</h3>
+          <div className="dois">
+            <label>Valor (R$)<input inputMode="decimal" value={f.inscricao} onChange={set('inscricao')} placeholder="0,00" /></label>
+            <label>Vencimento<input type="date" value={f.inscricao_vencimento} onChange={set('inscricao_vencimento')} /></label>
+          </div>
+          <label className="chk"><input type="checkbox" checked={f.inscricao_desconto_irmao} onChange={set('inscricao_desconto_irmao')} /> Aplicar desconto de irmão na inscrição</label>
+        </section>
+
+        <section className="bloco">
           <h3>Mensalidade</h3>
           <div className="dois">
             <label>Valor (R$)<input inputMode="decimal" value={f.mensalidade} onChange={set('mensalidade')} placeholder="0,00" /></label>
@@ -54,9 +70,10 @@ export default function Config({ ano }) {
           </div>
           <div className="meses-chk">
             {MESES.map((m, i) => (
-              <label key={m} className="chk"><input type="checkbox" checked={f.meses.includes(i + 1)} onChange={() => marcarMes(i + 1)} /> {m.slice(0, 3)}</label>
+              <label key={m} className="chk"><input type="checkbox" checked={f.meses.includes(i + 1)} onChange={() => marcarMes(i + 1)} /> {m.slice(0, 3)}{i === 1 && '*'}</label>
             ))}
           </div>
+          <p className="dica">* Fevereiro é o mês da inscrição, que tem valor próprio (acima). Deixe Fev desmarcado para não cobrar mensalidade junto.</p>
         </section>
 
         <section className="bloco">

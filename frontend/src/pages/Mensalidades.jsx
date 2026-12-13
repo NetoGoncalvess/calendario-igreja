@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../api.js';
-import { reais, situacao, dataBR } from '../util.js';
+import { reais, situacao, dataBR, visivel } from '../util.js';
 import { MESES, semAcento } from '../datas.js';
 import BaixaModal from '../components/BaixaModal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
@@ -10,7 +10,8 @@ const FILTRO_SIT = [['', 'Todas'], ['devendo', 'Devendo'], ['paga', 'Pagas']];
 export default function Mensalidades({ ano, usuario }) {
   const podeBaixa = api.temSetor(usuario, 'tesouraria');
   const mesAtual = new Date().getFullYear() === ano ? new Date().getMonth() + 1 : 2;
-  const [ref, setRef] = useState(String(Math.min(11, Math.max(2, mesAtual)))); // mês ou 'AVENTURI'
+  // mês (3–11), 'INSCRICAO' ou 'AVENTURI'
+  const [ref, setRef] = useState(mesAtual <= 2 ? 'INSCRICAO' : String(Math.min(11, mesAtual)));
   const [sit, setSit] = useState('');
   const [busca, setBusca] = useState('');
   const [cobs, setCobs] = useState([]);
@@ -22,8 +23,8 @@ export default function Mensalidades({ ano, usuario }) {
   async function carregar() {
     setCarregando(true);
     try {
-      const filtros = ref === 'AVENTURI' ? { tipo: 'AVENTURI' } : { tipo: 'MENSALIDADE', mes: ref };
-      setCobs(await api.listarCobrancas(ano, filtros));
+      const filtros = isNaN(ref) ? { tipo: ref } : { tipo: 'MENSALIDADE', mes: ref };
+      setCobs((await api.listarCobrancas(ano, filtros)).filter(visivel));
       setErro('');
     } catch (e) {
       setErro(e.message);
@@ -52,13 +53,14 @@ export default function Mensalidades({ ano, usuario }) {
     <main className="w pagina">
       <div className="cab">
         <div>
-          <h2>Mensalidades e AVENTURI</h2>
+          <h2>Inscrição, mensalidades e AVENTURI</h2>
           <p className="sub2">Baixa só com comprovante anexado</p>
         </div>
       </div>
 
       <div className="chips">
-        {[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((m) => (
+        <button aria-pressed={ref === 'INSCRICAO'} onClick={() => setRef('INSCRICAO')}>Inscrição (fev)</button>
+        {[3, 4, 5, 6, 7, 8, 9, 10, 11].map((m) => (
           <button key={m} aria-pressed={ref === String(m)} onClick={() => setRef(String(m))}>{MESES[m - 1].slice(0, 3)}</button>
         ))}
         <button aria-pressed={ref === 'AVENTURI'} onClick={() => setRef('AVENTURI')}>AVENTURI</button>
@@ -81,7 +83,7 @@ export default function Mensalidades({ ano, usuario }) {
       {carregando && <p className="vazio">Carregando…</p>}
       {erro && <p className="erro">{erro}</p>}
       {!carregando && !cobs.length && (
-        <p className="vazio">Nenhuma cobrança para {ref === 'AVENTURI' ? 'o AVENTURI' : MESES[ref - 1]}. Defina os valores em Configuração e gere as cobranças.</p>
+        <p className="vazio">Nenhuma cobrança para {ref === 'AVENTURI' ? 'o AVENTURI' : ref === 'INSCRICAO' ? 'a inscrição' : MESES[ref - 1]}. Defina os valores em Configuração e gere as cobranças.</p>
       )}
 
       <div className="itens">

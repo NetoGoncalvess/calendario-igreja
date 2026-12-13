@@ -21,7 +21,11 @@ export function hoje() {
 }
 export const dataBR = (s) => (s ? s.split('-').reverse().join('/') : '');
 
-export const nomeCobranca = (c) => (c.tipo === 'AVENTURI' ? 'AVENTURI' : `Mensalidade ${MESES[c.mes - 1]}`);
+export const nomeCobranca = (c) =>
+  c.tipo === 'AVENTURI' ? 'AVENTURI' : c.tipo === 'INSCRICAO' ? 'Inscrição' : `Mensalidade ${MESES[c.mes - 1]}`;
+
+// Cobrança tirada da configuração (ex.: mês desmarcado) não precisa aparecer
+export const visivel = (c) => !(c.cancelada && c.cancel_motivo === 'Retirada da configuração');
 
 // Situação de uma cobrança
 export function situacao(c) {

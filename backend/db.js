@@ -95,6 +95,9 @@ export async function criarTabelas() {
       criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
       criado_por    INT REFERENCES usuarios(id)
     );
+    -- Inscrição (fevereiro) é cobrança própria, com valor diferente da mensalidade
+    ALTER TABLE cobrancas DROP CONSTRAINT IF EXISTS cobrancas_tipo_check;
+    ALTER TABLE cobrancas ADD CONSTRAINT cobrancas_tipo_check CHECK (tipo IN ('INSCRICAO','MENSALIDADE','AVENTURI'));
     CREATE UNIQUE INDEX IF NOT EXISTS uq_cobranca
       ON cobrancas (crianca_id, tipo, ano, COALESCE(mes, 0)) WHERE NOT cancelada;
 

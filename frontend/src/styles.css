@@ -589,3 +589,12 @@ button.dia:hover { background: var(--card); }
 .trilha .pe { fill: color-mix(in srgb, var(--mut) 30%, transparent); }
 .trilha .pe .vao { fill: var(--bg); }
 .trilha .barraca path:first-child { fill: color-mix(in srgb, var(--mut) 35%, transparent); }
+
+/* Ficha da criança: responsáveis e "Ficha do aventureiro" lado a lado no PC */
+.ficha-topo { display: grid; gap: 0; }
+@media (min-width: 700px) {
+  .ficha-topo { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; align-items: start; }
+  .ficha-topo .resumo-modal { margin: 0; }
+  .ficha-topo .bloco-form { margin: 0 0 4px; }
+}
+.ficha-topo > :only-child { grid-column: 1 / -1; }

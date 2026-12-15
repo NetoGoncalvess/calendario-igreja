@@ -309,12 +309,14 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
 
   return (
     <Modal titulo={k.nome} onFechar={onFechar} largo>
+      <div className="ficha-topo">
       <p className="resumo-modal">
         {k.tipo === 'DIRECAO' ? <>Direção{k.telefone && ` · ${k.telefone}`}</> : <>Responsável: <b>{k.responsavel}</b>{k.telefone && ` · ${k.telefone}`}</>}
         {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}
         {k.nascimento && <><br />Nascimento: {dataBR(k.nascimento)}</>}
       </p>
       {k.tipo !== 'DIRECAO' && k.ativo && api.temSetor(usuario, 'secretaria') && <FormularioBloco crianca={k} />}
+      </div>
       {cobs && (
         <div className="mini-cards">
           <div><small>Total {ano}</small><b>{reais(total)}</b></div>

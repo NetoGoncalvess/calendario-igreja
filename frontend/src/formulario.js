@@ -162,3 +162,27 @@ export function dataExtenso(iso) {
   const d = iso ? new Date(iso) : new Date();
   return `${d.getDate()} de ${MESES_EXT[d.getMonth()]} de ${d.getFullYear()}`;
 }
+
+// Quanto da ficha já está preenchido (0 a 100).
+// Conta os campos que aparecem para esta família; "marque se teve" (listas) não conta,
+// porque deixar em branco também é resposta. Pai ou mãe sem nome: os dados dele não contam.
+// As 4 autorizações finais (2 declarações, uso de imagem e assinatura) entram no total.
+export function progresso(d, assinada = false) {
+  if (!d) return 0;
+  const semPai = !String(d.pai_nome || '').trim() && String(d.mae_nome || '').trim();
+  const semMae = !String(d.mae_nome || '').trim() && String(d.pai_nome || '').trim();
+  let total = 0;
+  let feito = 0;
+  SECOES.forEach((s) => s.campos.forEach((c) => {
+    if (!c.k || c.t === 'checks' || !visivel(c, d)) return;
+    if ((semPai && c.k.startsWith('pai_')) || (semMae && c.k.startsWith('mae_'))) return;
+    total++;
+    const v = d[c.k];
+    const ok = c.t === 'sn' ? v === 'Não' || (v === 'Sim' && String(d[`${c.k}_det`] || '').trim()) : String(v ?? '').trim();
+    if (ok) feito++;
+  }));
+  const termos = [d.aceite_inscricao, d.aceite_medica, d.imagem, assinada];
+  total += termos.length;
+  feito += termos.filter(Boolean).length;
+  return Math.round((feito / total) * 100);
+}

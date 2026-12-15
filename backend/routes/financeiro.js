@@ -1,3 +1,4 @@
+import { progresso } from '../../frontend/src/formulario.js';
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { exige } from '../auth.js';
@@ -165,17 +166,24 @@ r.get('/criancas', exige(...VER), async (req, res) => {
             COALESCE(SUM(c.valor) FILTER (WHERE NOT c.cancelada AND (c.vencimento IS NULL OR c.vencimento <= CURRENT_DATE)), 0)::int AS devido_ate_hoje,
             COALESCE(SUM(p.pago), 0)::int AS pago,
             CASE WHEN fu.status = 'ABERTO' AND fu.expira_em < now() THEN 'VENCIDO' ELSE fu.status END AS ficha_estado,
-            (k.ficha_id IS NOT NULL) AS ficha_aprovada
+            (k.ficha_id IS NOT NULL) AS ficha_aprovada,
+            fu.dados AS f_dados, (fu.assinatura_id IS NOT NULL) AS f_assinada, k.ficha AS f_aprovada
      FROM criancas k
      LEFT JOIN responsaveis r ON r.id = k.responsavel_id
-     LEFT JOIN LATERAL (SELECT status, expira_em FROM fichas WHERE crianca_id = k.id ORDER BY id DESC LIMIT 1) fu ON true
+     LEFT JOIN LATERAL (SELECT status, expira_em, dados, assinatura_id FROM fichas WHERE crianca_id = k.id ORDER BY id DESC LIMIT 1) fu ON true
      LEFT JOIN cobrancas c ON c.crianca_id = k.id AND c.ano = $1
      LEFT JOIN LATERAL (SELECT SUM(valor) AS pago FROM pagamentos WHERE cobranca_id = c.id AND NOT cancelado AND NOT c.cancelada) p ON true
-     GROUP BY k.id, r.id, fu.status, fu.expira_em
+     GROUP BY k.id, r.id, fu.status, fu.expira_em, fu.dados, fu.assinatura_id
      ORDER BY k.ativo DESC, k.nome`,
     [ano]
   );
-  res.json(rows);
+  // % da ficha preenchida (só o número sai daqui; os dados da ficha não)
+  res.json(rows.map(({ f_dados, f_assinada, f_aprovada, ...k }) => {
+    if (k.tipo !== 'CRIANCA') return k;
+    const base = { nome: k.nome, nascimento: k.nascimento, pai_nome: k.responsavel, pai_celular: k.telefone, mae_nome: k.responsavel2, mae_celular: k.telefone2 };
+    const d = f_dados || f_aprovada;
+    return { ...k, ficha_pct: progresso(d || base, d ? f_assinada || !!f_aprovada : false) };
+  }));
 });
 
 r.get('/responsaveis', exige(...VER), async (_req, res) => {

@@ -5,6 +5,7 @@ import { semAcento } from '../datas.js';
 import PdfModal from '../components/PdfModal.jsx';
 import { pdfExtrato, nomeArquivo } from '../pdf.js';
 import Modal from '../components/Modal.jsx';
+import Trilha from '../components/Trilha.jsx';
 import FormularioBloco, { ESTADO_FICHA } from '../components/FormularioBloco.jsx';
 import BaixaModal from '../components/BaixaModal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
@@ -99,7 +100,9 @@ export default function Criancas({ ano, usuario }) {
                 {k.nome}
                 <small>{linhaContato(k)}</small>
                 {podeEditar && k.tipo !== 'DIRECAO' && k.ativo && (
-                  <small className={`ficha-st ${k.ficha_estado || 'SEM'}`}>Ficha: {k.ficha_estado ? ESTADO_FICHA[k.ficha_estado][0].replace('Ficha aprovada', 'aprovada').toLowerCase() : 'não enviada'}</small>
+                  <small className={`ficha-st ${k.ficha_estado || 'SEM'}`}>
+                    <Trilha pct={k.ficha_pct || 0} estado={`· ${k.ficha_estado ? ESTADO_FICHA[k.ficha_estado][0].replace('Ficha aprovada', 'Aprovada') : 'Ficha não enviada'}`} />
+                  </small>
                 )}
               </span>
               {!k.ativo ? <span className="pill cancelada">Desligado</span>

@@ -410,3 +410,40 @@ button.dia:hover { background: var(--card); }
   .dia .num { height: 22px; min-width: 22px; font-size: 13px; margin-bottom: 0; }
   .ev { line-height: 1.25; }
 }
+
+/* ===== Topo organizado no iPad e celular =====
+   linha 1: logo · título · tema/usuário   |  linha 2: abas
+   faixa:  busca + novo evento  |  filtros */
+@media (max-width: 1280px) {
+  .topo-app { row-gap: 8px; padding-bottom: 10px; }
+  .topo-app .logo-clube { order: 0; }
+  .topo-app h1 { order: 1; }
+  .topo-app .topo-dir { order: 2; margin-left: auto; }
+  .topo-app .abas { order: 3; flex: 1 1 100%; margin: 0 -6px; }
+  .faixa-azul .sub { display: none; }
+}
+@media (max-width: 1023px) {
+  .faixa-azul input { order: 1; flex: 1 1 200px; }
+  .faixa-azul .btn-novo { order: 2; }
+  .faixa-azul .seg { order: 3; flex: 1 1 100%; display: flex; }
+  .faixa-azul .seg button { flex: 1; }
+}
+@media (max-width: 700px) {
+  .topo-app h1 { font-size: 20px; }
+  .btn-tema { width: 38px; }
+  .topo-app .topo-dir .btn-claro { min-height: 38px; padding: 0 12px; }
+}
+@media (max-width: 520px) {
+  .h1-cal { display: none; }
+  .faixa-azul .seg button { padding: 0 4px; font-size: 14px; white-space: nowrap; }
+}
+@media (max-width: 520px) {
+  .topo-app { flex-wrap: wrap; }
+  .topo-app h1 { flex: 1 1 auto; min-width: 0; }
+  .topo-app .topo-dir .btn-claro:not(.btn-tema) { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .faixa-azul input { flex-basis: 120px; min-width: 0; }
+}
+@media (max-width: 380px) {
+  .topo-app { padding-left: 12px; padding-right: 12px; gap: 8px; }
+  .topo-app .topo-dir .btn-claro:not(.btn-tema) { max-width: 96px; }
+}

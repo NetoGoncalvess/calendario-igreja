@@ -559,3 +559,15 @@ button.dia:hover { background: var(--card); }
   .topo-app .topo-dir { gap: 6px; }
   .topo-app .topo-dir .btn-claro:not(.btn-tema) { max-width: 78px; }
 }
+
+/* Ficha da criança no PC: janela larga e cobranças lado a lado */
+@media (min-width: 900px) {
+  .modal.modal-largo { max-width: 1000px; }
+  .modal-largo .cobs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .modal-largo .bloco-form { max-width: none; }
+}
+@media (min-width: 700px) and (max-width: 899px) {
+  .modal.modal-largo { max-width: 760px; }
+  .modal-largo .cobs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.bloco-form-bts > * { width: auto; flex: 0 0 auto; }

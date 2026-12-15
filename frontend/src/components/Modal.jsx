@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export default function Modal({ titulo, onFechar, children }) {
+export default function Modal({ titulo, onFechar, children, largo }) {
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && onFechar();
     document.addEventListener('keydown', esc);
@@ -9,7 +9,7 @@ export default function Modal({ titulo, onFechar, children }) {
 
   return (
     <div className="ov" onMouseDown={(e) => e.target === e.currentTarget && onFechar()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={titulo}>
+      <div className={`modal${largo ? ' modal-largo' : ''}`} role="dialog" aria-modal="true" aria-label={titulo}>
         <h3>{titulo}</h3>
         {children}
       </div>

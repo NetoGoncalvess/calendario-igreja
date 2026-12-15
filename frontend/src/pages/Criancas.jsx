@@ -290,7 +290,10 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
 
   async function carregar() {
     try {
-      setCobs((await api.listarCobrancas(ano, { crianca_id: k.id })).filter(visivel));
+      // Ordem: Inscrição, AVENTURI e depois as mensalidades (mês a mês)
+      const ordem = { INSCRICAO: 0, AVENTURI: 1, MENSALIDADE: 2 };
+      setCobs((await api.listarCobrancas(ano, { crianca_id: k.id })).filter(visivel)
+        .sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || (a.mes || 0) - (b.mes || 0) || a.id - b.id));
     } catch (e) {
       setErro(e.message);
     }
@@ -302,7 +305,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
   const pago = ativas.reduce((s, c) => s + c.pago, 0);
 
   return (
-    <Modal titulo={k.nome} onFechar={onFechar}>
+    <Modal titulo={k.nome} onFechar={onFechar} largo>
       <p className="resumo-modal">
         {k.tipo === 'DIRECAO' ? <>Direção{k.telefone && ` · ${k.telefone}`}</> : <>Responsável: <b>{k.responsavel}</b>{k.telefone && ` · ${k.telefone}`}</>}
         {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}

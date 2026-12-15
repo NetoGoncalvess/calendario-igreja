@@ -342,3 +342,109 @@ export async function pdfExtrato({ ano, pessoa: k, cobrancas }) {
 
 export const nomeArquivo = (s) =>
   s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') + '.pdf';
+
+// ===================== Ficha do aventureiro (formulário dos pais) =====================
+export async function pdfFicha({ dados: d, foto, assinatura }) {
+  const { SECOES, visivel, mostrar, TERMO_IMAGEM, DECL_INSCRICAO, DECL_MEDICA, responsavelLegal, dataExtenso } = await import('./formulario.js');
+  const { jsPDF, autoTable } = await carregarLib();
+  const img = await logo();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = doc.internal.pageSize.getWidth();
+  const legal = responsavelLegal(d);
+  const local = `${d.cidade || 'Manaus'}, ${dataExtenso(d.assinado_em)}.`;
+
+  const linhas = (s) => {
+    const out = [];
+    s.campos.filter((c) => visivel(c, d)).forEach((c) => {
+      if (c.h) out.push([{ content: c.h, colSpan: 2, styles: { fontStyle: 'bold', fillColor: [240, 242, 247] } }]);
+      else out.push([c.l, mostrar(c, d) || '—']);
+    });
+    return out;
+  };
+  const tabela = (s, startY) => autoTable(doc, {
+    startY,
+    margin: { left: 10, right: 10, top: 28, bottom: 14 },
+    head: [[{ content: s.titulo.toUpperCase(), colSpan: 2 }]],
+    body: linhas(s),
+    theme: 'grid',
+    styles: { fontSize: 8.8, cellPadding: 1.8, lineColor: LINHA, lineWidth: 0.2, textColor: [17, 21, 34] },
+    headStyles: { fillColor: AZUL, textColor: 255, halign: 'center', fontStyle: 'bold' },
+    columnStyles: { 0: { cellWidth: 70, textColor: CINZA } },
+    didParseCell: (x) => {
+      if (x.section === 'body' && x.column.index === 1 && /^Sim — /.test(String(x.cell.raw))) x.cell.styles.fontStyle = 'bold';
+    },
+  });
+  const assinaturaBloco = (y, declaracao) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(17, 21, 34);
+    if (declaracao) {
+      const t = doc.splitTextToSize(declaracao, W - 20);
+      doc.text(t, W / 2, y, { align: 'center' });
+      y += t.length * 4.2 + 2;
+    }
+    doc.text(local, W / 2, y, { align: 'center' });
+    y += 3;
+    if (assinatura) doc.addImage(assinatura, 'PNG', W / 2 - 35, y, 70, 22);
+    y += 23;
+    doc.setDrawColor(17, 21, 34);
+    doc.line(W / 2 - 55, y, W / 2 + 55, y);
+    doc.setFontSize(8.5);
+    doc.text(`${d.assinante_nome || legal.nome} (assinatura eletrônica)`, W / 2, y + 4.5, { align: 'center' });
+    return y + 8;
+  };
+
+  // 1. Ficha de inscrição
+  cabecalho(doc, img, 'Ficha de Inscrição', `${CLUBE} · Igreja Adventista do Sétimo Dia`);
+  if (foto) {
+    doc.addImage(foto, 'JPEG', W - 32, 26, 22, 29);
+    doc.setDrawColor(...LINHA);
+    doc.rect(W - 32, 26, 22, 29);
+  }
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text(d.nome || '', 10, 33);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...CINZA);
+  doc.text(`Responsável legal: ${legal.nome} (${legal.parentesco || ''})${legal.telefone ? ` · ${legal.telefone}` : ''}`, 10, 39);
+  doc.setTextColor(17, 21, 34);
+  tabela(SECOES[0], foto ? 58 : 44);
+  tabela(SECOES[1], doc.lastAutoTable.finalY + 4);
+  let y = doc.lastAutoTable.finalY + 8;
+  if (y > 240) { doc.addPage(); y = 34; }
+  assinaturaBloco(y, DECL_INSCRICAO);
+
+  // 2. Ficha médica
+  doc.addPage();
+  cabecalho(doc, img, 'Ficha Médica', `${d.nome}`);
+  tabela(SECOES[2], 30);
+  y = doc.lastAutoTable.finalY + 8;
+  if (y > 230) { doc.addPage(); y = 34; }
+  assinaturaBloco(y, DECL_MEDICA);
+
+  // 3. Termo de uso de imagem
+  doc.addPage();
+  cabecalho(doc, img, 'Termo de Autorização de Uso de Imagem', CLUBE);
+  doc.setFontSize(10);
+  doc.setTextColor(17, 21, 34);
+  const qualif = `${d.nome}, nacionalidade ${d.nacionalidade || '—'}, menor de idade, neste ato devidamente representado(a) por seu(sua) responsável legal, ${legal.nome || '—'}, nacionalidade ${d.legal_nacionalidade || '—'}, estado civil ${d.legal_estado_civil || '—'}, portador(a) da Cédula de Identidade RG nº ${d.legal_rg || '—'}, inscrito(a) no CPF sob nº ${legal.cpf || '—'}, residente na ${d.endereco || '—'}, ${d.bairro || ''}, município de ${d.cidade || '—'}/${d.estado || ''}.`;
+  const termo = d.imagem === 'Não autorizo'
+    ? 'NÃO AUTORIZO o uso de imagem da criança acima em materiais do CLUBE DE AVENTUREIROS EDIFICADORES.'
+    : TERMO_IMAGEM;
+  let t = doc.splitTextToSize(qualif, W - 20);
+  doc.text(t, 10, 34, { align: 'justify', maxWidth: W - 20, lineHeightFactor: 1.5 });
+  y = 34 + t.length * 6.2;
+  t = doc.splitTextToSize(termo, W - 20);
+  doc.text(t, 10, y, { align: 'justify', maxWidth: W - 20, lineHeightFactor: 1.5 });
+  y += t.length * 6.2 + 4;
+  doc.setFont('helvetica', 'bold');
+  doc.text(`Opção do responsável: ${d.imagem || '—'}`, 10, y);
+  y = assinaturaBloco(y + 10, '');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  [`Nome da criança: ${d.nome}`, `Por seu responsável legal: ${legal.nome}`, `Telefone p/ contato: ${legal.telefone || '—'}`].forEach((l, i) => doc.text(l, 10, y + 6 + i * 6));
+
+  rodapes(doc);
+  return doc;
+}

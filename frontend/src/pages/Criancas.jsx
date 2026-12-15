@@ -5,6 +5,7 @@ import { semAcento } from '../datas.js';
 import PdfModal from '../components/PdfModal.jsx';
 import { pdfExtrato, nomeArquivo } from '../pdf.js';
 import Modal from '../components/Modal.jsx';
+import FormularioBloco, { ESTADO_FICHA } from '../components/FormularioBloco.jsx';
 import BaixaModal from '../components/BaixaModal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
 import TextoModal from '../components/TextoModal.jsx';
@@ -25,6 +26,7 @@ export default function Criancas({ ano, usuario }) {
   const [busca, setBusca] = useState('');
   const [tipo, setTipo] = useState('');
   const [verInativos, setVerInativos] = useState(false);
+  const [fichaF, setFichaF] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [editar, setEditar] = useState(null); // {} novo | cadastro
@@ -46,12 +48,14 @@ export default function Criancas({ ano, usuario }) {
     const q = semAcento(busca.trim());
     return lista.filter((k) =>
       (verInativos || k.ativo) && (!tipo || k.tipo === tipo) &&
+      (!fichaF || (k.tipo !== 'DIRECAO' && (fichaF === 'SEM' ? !k.ficha_estado : k.ficha_estado === fichaF))) &&
       (!q || semAcento(`${k.nome} ${nomesResp(k)}`).includes(q)));
-  }, [lista, busca, tipo, verInativos]);
+  }, [lista, busca, tipo, verInativos, fichaF]);
 
   const ativos = lista.filter((k) => k.ativo);
   const criancas = ativos.filter((k) => k.tipo !== 'DIRECAO');
   const familias = new Set(criancas.map((k) => k.responsavel_id)).size;
+  const conferir = criancas.filter((k) => k.ficha_estado === 'ENVIADO').length;
 
   return (
     <main className="w pagina">
@@ -60,13 +64,25 @@ export default function Criancas({ ano, usuario }) {
           <h2>Cadastro</h2>
           <p className="sub2">{criancas.length} crianças · {familias} famílias · {ativos.length - criancas.length} da direção</p>
         </div>
-        {podeEditar && <button className="btn-novo" onClick={() => setEditar({ tipo: tipo || 'CRIANCA' })}>+ Novo cadastro</button>}
+<div className="cab-bts">{podeEditar && conferir > 0 && <button className="aviso-conf" onClick={() => setFichaF('ENVIADO')}>{conferir} ficha{conferir > 1 ? 's' : ''} para conferir</button>}
+                {podeEditar && <button className="btn-novo" onClick={() => setEditar({ tipo: tipo || 'CRIANCA' })}>+ Novo cadastro</button>}</div>
       </div>
       <div className="filtros">
         <input type="search" placeholder="Buscar nome, pai ou mãe…" value={busca} onChange={(e) => setBusca(e.target.value)} />
         <div className="seg seg-claro">
           {TIPOS.map(([k, n]) => <button key={k} aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>)}
         </div>
+        {podeEditar && (
+          <select className="sel-ficha" value={fichaF} onChange={(e) => setFichaF(e.target.value)} aria-label="Filtrar pela ficha">
+            <option value="">Ficha: todas</option>
+            <option value="ENVIADO">Para conferir</option>
+            <option value="ABERTO">Com o responsável</option>
+            <option value="VENCIDO">Prazo vencido</option>
+            <option value="SEM">Sem formulário</option>
+            <option value="APROVADO">Aprovadas</option>
+            <option value="PRESENCIAL">Resolver presencial</option>
+          </select>
+        )}
         <label className="chk"><input type="checkbox" checked={verInativos} onChange={(e) => setVerInativos(e.target.checked)} /> Mostrar desligados</label>
       </div>
 
@@ -82,6 +98,9 @@ export default function Criancas({ ano, usuario }) {
               <span className="n">
                 {k.nome}
                 <small>{linhaContato(k)}</small>
+                {podeEditar && k.tipo !== 'DIRECAO' && k.ativo && (
+                  <small className={`ficha-st ${k.ficha_estado || 'SEM'}`}>Ficha: {k.ficha_estado ? ESTADO_FICHA[k.ficha_estado][0].replace('Ficha aprovada', 'aprovada').toLowerCase() : 'não enviada'}</small>
+                )}
               </span>
               {!k.ativo ? <span className="pill cancelada">Desligado</span>
                 : atraso > 0 ? <span className="pill atrasada">Deve {reais(atraso)}</span>
@@ -289,6 +308,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
         {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}
         {k.nascimento && <><br />Nascimento: {dataBR(k.nascimento)}</>}
       </p>
+      {k.tipo !== 'DIRECAO' && k.ativo && api.temSetor(usuario, 'secretaria') && <FormularioBloco crianca={k} />}
       {cobs && (
         <div className="mini-cards">
           <div><small>Total {ano}</small><b>{reais(total)}</b></div>

@@ -55,12 +55,12 @@ export async function enviarArquivo(arquivo) {
   return id;
 }
 
-function comprimir(arquivo) {
+export function comprimir(arquivo, max = 1600) {
   return new Promise((ok, falha) => {
     const img = new Image();
     const url = URL.createObjectURL(arquivo);
     img.onload = () => {
-      const max = 1600;
+
       const k = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * k);
@@ -74,7 +74,7 @@ function comprimir(arquivo) {
   });
 }
 
-function paraBase64(blob) {
+export function paraBase64(blob) {
   return new Promise((ok, falha) => {
     const r = new FileReader();
     r.onload = () => ok(String(r.result).split(',')[1]);

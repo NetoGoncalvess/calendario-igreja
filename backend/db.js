@@ -79,6 +79,31 @@ export async function criarTabelas() {
       criado_por INT REFERENCES usuarios(id)
     );
 
+    -- ===== Formulário online dos pais (ficha de inscrição + médica + termos) =====
+    -- Cada link vale 15 dias. O que o pai envia fica ENVIADO até a direção conferir:
+    -- APROVADO (vai para o cadastro), devolvido (volta a ABERTO com recado) ou PRESENCIAL.
+    CREATE TABLE IF NOT EXISTS fichas (
+      id            SERIAL PRIMARY KEY,
+      crianca_id    INT NOT NULL REFERENCES criancas(id),
+      token         TEXT NOT NULL UNIQUE,
+      status        TEXT NOT NULL CHECK (status IN ('ABERTO','ENVIADO','APROVADO','PRESENCIAL','CANCELADO')),
+      expira_em     TIMESTAMPTZ NOT NULL,
+      recado        TEXT,
+      dados         JSONB,
+      foto_id       INT REFERENCES anexos(id),
+      assinatura_id INT REFERENCES anexos(id),
+      enviado_em    TIMESTAMPTZ,
+      enviado_info  JSONB,
+      obs           TEXT,
+      conferido_por INT REFERENCES usuarios(id),
+      conferido_em  TIMESTAMPTZ,
+      criado_em     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      criado_por    INT REFERENCES usuarios(id)
+    );
+    CREATE INDEX IF NOT EXISTS ix_fichas_crianca ON fichas (crianca_id, id DESC);
+    ALTER TABLE criancas ADD COLUMN IF NOT EXISTS ficha JSONB;
+    ALTER TABLE criancas ADD COLUMN IF NOT EXISTS ficha_id INT;
+
     -- ===== Configuração (valores por ano) =====
     CREATE TABLE IF NOT EXISTS config (
       chave TEXT PRIMARY KEY,

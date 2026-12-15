@@ -10,12 +10,14 @@ import { lerUsuario, exige, garantirAdmin } from './auth.js';
 import rotasUsuarios from './routes/usuarios.js';
 import rotasFinanceiro from './routes/financeiro.js';
 import rotasCaixa from './routes/caixa.js';
+import rotasFichas from './routes/fichas.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 const origens = (process.env.FRONTEND_URL || '*').split(',').map((s) => s.trim());
 app.use(cors({ origin: origens.includes('*') ? true : origens }));
+app.set('trust proxy', 1); // Railway: IP real de quem envia o formulário
 app.use(express.json({ limit: '8mb' })); // comprovantes vêm em base64
 app.use(lerUsuario);
 
@@ -43,6 +45,7 @@ app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.use('/api', rotasUsuarios);
 app.use('/api', rotasFinanceiro);
 app.use('/api', rotasCaixa);
+app.use('/api', rotasFichas);
 
 app.get('/api/eventos', async (req, res) => {
   const ano = parseInt(req.query.ano) || 2027;
@@ -115,6 +118,7 @@ if (existsSync(DIST)) {
 }
 
 app.use((err, _req, res, _next) => {
+  if (err.status && err.status < 500) return res.status(err.status).json({ erro: err.message });
   console.error(err);
   res.status(500).json({ erro: 'Erro no servidor.' });
 });

@@ -163,12 +163,15 @@ r.get('/criancas', exige(...VER), async (req, res) => {
     `SELECT k.id, k.nome, k.nascimento, k.ativo, k.responsavel_id, k.tipo,
             r.nome AS responsavel, COALESCE(r.telefone, k.telefone) AS telefone, r.nome2 AS responsavel2, r.telefone2,
             COALESCE(SUM(c.valor) FILTER (WHERE NOT c.cancelada AND (c.vencimento IS NULL OR c.vencimento <= CURRENT_DATE)), 0)::int AS devido_ate_hoje,
-            COALESCE(SUM(p.pago), 0)::int AS pago
+            COALESCE(SUM(p.pago), 0)::int AS pago,
+            CASE WHEN fu.status = 'ABERTO' AND fu.expira_em < now() THEN 'VENCIDO' ELSE fu.status END AS ficha_estado,
+            (k.ficha_id IS NOT NULL) AS ficha_aprovada
      FROM criancas k
      LEFT JOIN responsaveis r ON r.id = k.responsavel_id
+     LEFT JOIN LATERAL (SELECT status, expira_em FROM fichas WHERE crianca_id = k.id ORDER BY id DESC LIMIT 1) fu ON true
      LEFT JOIN cobrancas c ON c.crianca_id = k.id AND c.ano = $1
      LEFT JOIN LATERAL (SELECT SUM(valor) AS pago FROM pagamentos WHERE cobranca_id = c.id AND NOT cancelado AND NOT c.cancelada) p ON true
-     GROUP BY k.id, r.id
+     GROUP BY k.id, r.id, fu.status, fu.expira_em
      ORDER BY k.ativo DESC, k.nome`,
     [ano]
   );

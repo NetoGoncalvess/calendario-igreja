@@ -94,3 +94,10 @@ export async function baixarAnexo(id) {
   if (!r.ok) throw new Error('Não foi possível abrir o comprovante.');
   return r.blob();
 }
+
+// ---- Formulário dos pais ----
+export const lerFicha = (id) => get(`/api/criancas/${id}/ficha`);
+export const gerarLinkFicha = (id) => post(`/api/criancas/${id}/ficha/link`);
+export const aprovarFicha = (id, obs) => post(`/api/fichas/${id}/aprovar`, { obs });
+export const devolverFicha = (id, recado, dias) => post(`/api/fichas/${id}/devolver`, { recado, dias });
+export const fichaPresencial = (id, obs) => post(`/api/fichas/${id}/presencial`, { obs });

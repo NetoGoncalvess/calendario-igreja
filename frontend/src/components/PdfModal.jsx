@@ -13,6 +13,7 @@ export default function PdfModal({ titulo, nome, gerar, children, onFechar }) {
     setErro('');
     try {
       const doc = await gerar();
+      doc.setProperties({ title: nome.replace(/\.pdf$/, '') });
       const blob = doc.output('blob');
       setArquivo(new File([blob], nome, { type: 'application/pdf' }));
       setEstado('pronto');
@@ -48,7 +49,7 @@ export default function PdfModal({ titulo, nome, gerar, children, onFechar }) {
         {estado === 'opcoes' && children}
         {estado === 'gerando' && <p className="vazio">Gerando o PDF…</p>}
         {estado === 'pronto' && (
-          <p className="pdf-pronto"><b>{nome}</b><small>PDF pronto. {podeCompartilhar ? 'Compartilhe direto no WhatsApp ou baixe.' : 'Baixe ou abra para enviar.'}</small></p>
+          <p className="pdf-pronto"><b>{nome}</b><small>PDF pronto. {podeCompartilhar ? 'Toque em Compartilhar para mandar pelo WhatsApp com este nome.' : 'Baixe ou abra para enviar.'}</small></p>
         )}
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes">
@@ -56,7 +57,7 @@ export default function PdfModal({ titulo, nome, gerar, children, onFechar }) {
           {estado === 'opcoes' && <button type="button" className="btn-p" onClick={fazer}>Gerar PDF</button>}
           {estado === 'pronto' && (
             <>
-              <button type="button" className="btn-g" onClick={abrir}>Abrir</button>
+              {!podeCompartilhar && <button type="button" className="btn-g" onClick={abrir}>Abrir</button>}
               {podeCompartilhar && <button type="button" className="btn-g" onClick={compartilhar}>Compartilhar</button>}
               <button type="button" className="btn-p" onClick={baixar}>Baixar PDF</button>
             </>

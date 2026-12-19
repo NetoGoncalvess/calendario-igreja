@@ -372,7 +372,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
       {pdf && (
         <PdfModal
           titulo="Extrato em PDF"
-          nome={nomeArquivo(`Extrato ${ano} ${k.nome}`)}
+          nome={nomeArquivo(`${k.nome} - Extrato ${ano}`)}
           gerar={() => pdfExtrato({ ano, pessoa: k, cobrancas: cobs })}
           onFechar={() => setPdf(false)}
         />

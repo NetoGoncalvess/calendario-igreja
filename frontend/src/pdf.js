@@ -340,8 +340,9 @@ export async function pdfExtrato({ ano, pessoa: k, cobrancas }) {
   return doc;
 }
 
+// Nome do arquivo legível: mantém acentos e espaços, tira só o que atrapalha (/, :, ? …)
 export const nomeArquivo = (s) =>
-  s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-') + '.pdf';
+  s.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trim() + '.pdf';
 
 // ===================== Ficha do aventureiro (formulário dos pais) =====================
 export async function pdfFicha({ dados: d, foto, assinatura }) {

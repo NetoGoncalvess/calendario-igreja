@@ -383,7 +383,7 @@ function PdfCalendario({ ano, mes, lista, temas, filtro, busca, onFechar }) {
   const [formato, setFormato] = useState('grade');
   const descricao = [filtro ? FILTRO_NOME[filtro] : 'Igreja local, ACeAm e Aventureiros', busca && `busca: ${busca}`].filter(Boolean).join(' · ');
   const meses = periodo === 'ano' ? [...Array(12).keys()] : [mes];
-  const nome = nomeArquivo(`Calendario AVT ${ano}${periodo === 'ano' ? '' : ` ${MESES[mes]}`}${filtro ? ` ${FILTRO_NOME[filtro]}` : ''}`);
+  const nome = nomeArquivo(`Calendário AVT ${ano}${periodo === 'ano' ? '' : ` ${MESES[mes]}`}${filtro ? ` ${FILTRO_NOME[filtro]}` : ''}`);
   return (
     <PdfModal
       titulo="PDF do calendário"

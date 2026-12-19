@@ -257,7 +257,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
       {pdf && (
         <PdfModal
           titulo="Ficha em PDF"
-          nome={nomeArquivo(`Ficha ${d.nome}`)}
+          nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da direção' : 'do aventureiro'}`)}
           gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })}
           onFechar={() => setPdf(false)}
         />

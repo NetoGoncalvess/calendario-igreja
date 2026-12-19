@@ -598,3 +598,12 @@ button.dia:hover { background: var(--card); }
   .ficha-topo .bloco-form { margin: 0 0 4px; }
 }
 .ficha-topo > :only-child { grid-column: 1 / -1; }
+
+/* Ferramentas da assinatura */
+.fp-ass { justify-items: stretch; }
+.fp-ass canvas.apagando { cursor: cell; }
+.fp-ass-bts { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-ass-bts button { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
+.fp-ass-bts button[aria-pressed=true] { border-color: var(--laranja); background: var(--card); color: var(--laranja2); }
+.fp-ass-bts button:disabled { opacity: .45; }
+.fp-ass-bts button:last-child { margin-left: auto; }

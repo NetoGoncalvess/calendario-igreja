@@ -87,7 +87,11 @@ export const SECOES = [
       sn('alergia_pele', 'Possui alergia cutânea (pele)?'),
       sn('alergia_alimentar', 'Possui alergia alimentar?', 'A qual alimento?'),
       sn('alergia_remedio', 'Possui alergia a medicamentos?', 'A qual remédio?'),
-      { k: 'deficiencia', l: 'Deficiência', t: 'checks', op: ['Física (cadeirante)', 'Visual', 'Auditiva', 'Fala (mudo ou dificuldade)'], largo: true },
+      {
+        k: 'deficiencia', l: 'Deficiência', t: 'checks', req: true, largo: true,
+        op: ['Não possui', 'Física (cadeirante)', 'Visual', 'Auditiva', 'Fala (mudo ou dificuldade)'],
+        unicas: ['Não possui'],
+      },
       sn('cardiaco', 'Possui problemas cardíacos?', 'Utiliza remédios? Quais?'),
       sn('diabetico', 'É diabético?', 'Utiliza remédios? Quais?'),
       sn('renal', 'Possui problemas renais?', 'Utiliza remédios? Quais?'),

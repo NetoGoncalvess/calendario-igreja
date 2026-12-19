@@ -310,23 +310,46 @@ function Campo({ c, d, set, erro }) {
   );
 }
 
-// Quadro de assinatura com o dedo (ou mouse)
+// Quadro de assinatura com o dedo (ou mouse): caneta, borracha, desfazer e limpar.
+// Cada traço fica guardado; "Desfazer" redesenha sem o último.
 const Assinatura = forwardRef(function Assinatura({ onMudou }, ref) {
   const canvas = useRef(null);
-  const tracos = useRef(0);
-  const desenhando = useRef(false);
+  const tracos = useRef([]); // [{ borracha, pontos: [[x,y],...] }]
+  const atual = useRef(null);
+  const [borracha, setBorracha] = useState(false);
+  const [qtd, setQtd] = useState(0);
+
+  function prepararTraco(ctx, apagar) {
+    ctx.globalCompositeOperation = apagar ? 'destination-out' : 'source-over';
+    ctx.lineWidth = apagar ? 18 : 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111a3a';
+  }
+  function desenhar(ctx, t) {
+    prepararTraco(ctx, t.borracha);
+    ctx.beginPath();
+    ctx.moveTo(...t.pontos[0]);
+    if (t.pontos.length === 1) ctx.lineTo(t.pontos[0][0] + 0.1, t.pontos[0][1]);
+    t.pontos.slice(1).forEach((pt) => ctx.lineTo(...pt));
+    ctx.stroke();
+  }
+  function redesenhar() {
+    const c = canvas.current;
+    const ctx = c.getContext('2d');
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.restore();
+    tracos.current.forEach((t) => desenhar(ctx, t));
+  }
 
   useEffect(() => {
     const c = canvas.current;
     const r = window.devicePixelRatio || 1;
     c.width = c.offsetWidth * r;
     c.height = c.offsetHeight * r;
-    const ctx = c.getContext('2d');
-    ctx.scale(r, r);
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#111a3a';
+    c.getContext('2d').scale(r, r);
   }, []);
 
   const ponto = (e) => {
@@ -336,36 +359,69 @@ const Assinatura = forwardRef(function Assinatura({ onMudou }, ref) {
   function inicio(e) {
     e.preventDefault();
     canvas.current.setPointerCapture(e.pointerId);
-    desenhando.current = true;
+    atual.current = { borracha, pontos: [ponto(e)] };
     const ctx = canvas.current.getContext('2d');
+    prepararTraco(ctx, borracha);
     ctx.beginPath();
-    ctx.moveTo(...ponto(e));
+    ctx.moveTo(...atual.current.pontos[0]);
   }
   function mover(e) {
-    if (!desenhando.current) return;
+    if (!atual.current) return;
+    const pt = ponto(e);
+    atual.current.pontos.push(pt);
     const ctx = canvas.current.getContext('2d');
-    ctx.lineTo(...ponto(e));
+    ctx.lineTo(...pt);
     ctx.stroke();
-    tracos.current++;
   }
   function fim() {
-    if (desenhando.current) onMudou?.();
-    desenhando.current = false;
+    if (!atual.current) return;
+    tracos.current.push(atual.current);
+    atual.current = null;
+    setQtd(tracos.current.length);
+    onMudou?.();
+  }
+  function desfazer() {
+    tracos.current.pop();
+    setQtd(tracos.current.length);
+    redesenhar();
   }
   function limpar() {
+    tracos.current = [];
+    setQtd(0);
+    setBorracha(false);
+    redesenhar();
+  }
+  // Vazia = quase nenhum pixel de tinta (a borracha pode ter apagado tudo)
+  function vazia() {
     const c = canvas.current;
-    c.getContext('2d').clearRect(0, 0, c.width, c.height);
-    tracos.current = 0;
+    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let tinta = 0;
+    for (let i = 3; i < px.length; i += 16) if (px[i] > 80 && ++tinta > 60) return false;
+    return true;
   }
   useImperativeHandle(ref, () => ({
-    vazia: () => tracos.current < 5,
+    vazia,
     png: () => canvas.current.toDataURL('image/png').split(',')[1],
   }));
 
   return (
     <div className="fp-ass">
-      <canvas ref={canvas} onPointerDown={inicio} onPointerMove={mover} onPointerUp={fim} onPointerCancel={fim} aria-label="Quadro de assinatura" />
-      <button type="button" className="link" onClick={limpar}>Limpar</button>
+      <canvas ref={canvas} className={borracha ? 'apagando' : ''} onPointerDown={inicio} onPointerMove={mover} onPointerUp={fim} onPointerCancel={fim} aria-label="Quadro de assinatura" />
+      <div className="fp-ass-bts" role="toolbar" aria-label="Ferramentas da assinatura">
+        <button type="button" aria-pressed={!borracha} onClick={() => setBorracha(false)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+          Caneta
+        </button>
+        <button type="button" aria-pressed={borracha} onClick={() => setBorracha(true)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 20h12M5 15l8-8 6 6-6 6H9z M9 11l6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
+          Borracha
+        </button>
+        <button type="button" onClick={desfazer} disabled={!qtd}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          Desfazer
+        </button>
+        <button type="button" onClick={limpar} disabled={!qtd}>Limpar tudo</button>
+      </div>
     </div>
   );
 });

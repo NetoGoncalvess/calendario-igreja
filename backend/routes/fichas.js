@@ -26,15 +26,18 @@ async function salvarAnexo(client, nome, mime, base64, max) {
 
 // Dados que o formulário já abre preenchidos
 async function preenchimento(ficha) {
-  if (ficha.dados) return ficha.dados; // devolvido: o pai só corrige o que mandou
   const { rows } = await pool.query(
-    `SELECT k.nome, k.nascimento, k.ficha, r.nome AS r1, r.telefone AS t1, r.nome2 AS r2, r.telefone2 AS t2
+    `SELECT k.nome, k.nascimento, k.ficha, k.tipo, k.telefone AS tel_proprio,
+            r.nome AS r1, r.telefone AS t1, r.nome2 AS r2, r.telefone2 AS t2
      FROM criancas k LEFT JOIN responsaveis r ON r.id = k.responsavel_id WHERE k.id = $1`,
     [ficha.crianca_id]
   );
   const k = rows[0];
-  if (k.ficha) return k.ficha; // já tem ficha aprovada: só atualiza
-  return { nome: k.nome, nascimento: k.nascimento || '', pai_nome: k.r1 || '', pai_celular: k.t1 || '', mae_nome: k.r2 || '', mae_celular: k.t2 || '' };
+  const tipo_ficha = k.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA';
+  if (ficha.dados) return { ...ficha.dados, tipo_ficha }; // devolvido: o pai só corrige o que mandou
+  if (k.ficha) return { ...k.ficha, tipo_ficha }; // já tem ficha aprovada: só atualiza
+  if (tipo_ficha === 'DIRECAO') return { tipo_ficha, nome: k.nome, nascimento: k.nascimento || '', celular: k.tel_proprio || '' };
+  return { tipo_ficha, nome: k.nome, nascimento: k.nascimento || '', pai_nome: k.r1 || '', pai_celular: k.t1 || '', mae_nome: k.r2 || '', mae_celular: k.t2 || '' };
 }
 
 const estado = (f) => (f.status === 'ABERTO' && new Date(f.expira_em) < new Date() ? 'VENCIDO' : f.status);
@@ -42,7 +45,7 @@ const estado = (f) => (f.status === 'ABERTO' && new Date(f.expira_em) < new Date
 // ---------- Público (pais) ----------
 r.get('/formulario/:token', async (req, res) => {
   const { rows } = await pool.query(
-    `SELECT f.*, k.nome AS crianca FROM fichas f JOIN criancas k ON k.id = f.crianca_id WHERE f.token = $1`,
+    `SELECT f.*, k.nome AS crianca, k.tipo FROM fichas f JOIN criancas k ON k.id = f.crianca_id WHERE f.token = $1`,
     [req.params.token]
   );
   if (!rows.length) return res.status(404).json({ erro: 'Link inválido. Peça um novo link à direção do clube.' });
@@ -50,10 +53,12 @@ r.get('/formulario/:token', async (req, res) => {
   const st = estado(f);
   const primeiro = f.crianca.split(' ')[0];
   // Fora do prazo ou já enviado: não mostra nenhum dado
-  if (st !== 'ABERTO') return res.json({ estado: st, crianca: primeiro });
+  const tipo = f.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA';
+  if (st !== 'ABERTO') return res.json({ estado: st, crianca: primeiro, tipo });
   res.json({
     estado: st,
     crianca: primeiro,
+    tipo,
     expira_em: f.expira_em,
     recado: f.recado,
     tem_foto: !!f.foto_id,
@@ -62,7 +67,7 @@ r.get('/formulario/:token', async (req, res) => {
 });
 
 r.post('/formulario/:token', async (req, res) => {
-  const { rows } = await pool.query('SELECT * FROM fichas WHERE token = $1', [req.params.token]);
+  const { rows } = await pool.query('SELECT f.*, k.tipo FROM fichas f JOIN criancas k ON k.id = f.crianca_id WHERE f.token = $1', [req.params.token]);
   if (!rows.length) return res.status(404).json({ erro: 'Link inválido.' });
   const f = rows[0];
   if (estado(f) !== 'ABERTO') return res.status(409).json({ erro: 'Este link não está mais aberto. Fale com a direção do clube.' });
@@ -70,7 +75,8 @@ r.post('/formulario/:token', async (req, res) => {
   const dados = req.body?.dados;
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) return res.status(400).json({ erro: 'Formulário vazio.' });
   if (JSON.stringify(dados).length > MAX_DADOS) return res.status(400).json({ erro: 'Formulário grande demais.' });
-  if (!texto(dados.nome)) return res.status(400).json({ erro: 'Informe o nome da criança.' });
+  dados.tipo_ficha = f.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA';
+  if (!texto(dados.nome)) return res.status(400).json({ erro: 'Informe o nome.' });
   if (!dados.aceite_inscricao || !dados.aceite_medica) return res.status(400).json({ erro: 'Marque as declarações no final.' });
   if (!['Autorizo', 'Não autorizo'].includes(dados.imagem)) return res.status(400).json({ erro: 'Responda sobre o uso de imagem.' });
   if (!texto(dados.assinante_nome)) return res.status(400).json({ erro: 'Informe o nome de quem assina.' });
@@ -126,7 +132,6 @@ r.get('/criancas/:id/ficha', SEC, async (req, res) => {
 r.post('/criancas/:id/ficha/link', SEC, async (req, res) => {
   const k = (await pool.query(`SELECT id, tipo, ativo FROM criancas WHERE id=$1`, [req.params.id])).rows[0];
   if (!k) return res.status(404).json({ erro: 'Cadastro não encontrado.' });
-  if (k.tipo !== 'CRIANCA') return res.status(400).json({ erro: 'O formulário é só para crianças.' });
   const ult = (await pool.query('SELECT * FROM fichas WHERE crianca_id=$1 ORDER BY id DESC LIMIT 1', [k.id])).rows[0];
   if (ult && estado(ult) === 'ABERTO') return res.json({ ...ult, estado: 'ABERTO' });
   if (ult && ult.status === 'ENVIADO') return res.status(409).json({ erro: 'Há uma ficha enviada esperando conferência.' });
@@ -161,8 +166,10 @@ r.post('/fichas/:id/aprovar', SEC, async (req, res) => {
     await client.query('BEGIN');
     const nasc = /^\d{4}-\d{2}-\d{2}$/.test(d.nascimento || '') ? d.nascimento : null;
     const { rows } = await client.query(
-      `UPDATE criancas SET nome=$2, nascimento=COALESCE($3, nascimento), ficha=$4, ficha_id=$5 WHERE id=$1 RETURNING responsavel_id`,
-      [f.crianca_id, texto(d.nome), nasc, d, f.id]
+      `UPDATE criancas SET nome=$2, nascimento=COALESCE($3, nascimento), ficha=$4, ficha_id=$5,
+              telefone = CASE WHEN tipo = 'DIRECAO' THEN COALESCE(NULLIF($6,''), telefone) ELSE telefone END
+       WHERE id=$1 RETURNING responsavel_id`,
+      [f.crianca_id, texto(d.nome), nasc, d, f.id, texto(d.celular)]
     );
     const rid = rows[0]?.responsavel_id;
     if (rid) {

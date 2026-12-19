@@ -49,14 +49,14 @@ export default function Criancas({ ano, usuario }) {
     const q = semAcento(busca.trim());
     return lista.filter((k) =>
       (verInativos || k.ativo) && (!tipo || k.tipo === tipo) &&
-      (!fichaF || (k.tipo !== 'DIRECAO' && (fichaF === 'SEM' ? !k.ficha_estado : k.ficha_estado === fichaF))) &&
+      (!fichaF || (fichaF === 'SEM' ? !k.ficha_estado : k.ficha_estado === fichaF)) &&
       (!q || semAcento(`${k.nome} ${nomesResp(k)}`).includes(q)));
   }, [lista, busca, tipo, verInativos, fichaF]);
 
   const ativos = lista.filter((k) => k.ativo);
   const criancas = ativos.filter((k) => k.tipo !== 'DIRECAO');
   const familias = new Set(criancas.map((k) => k.responsavel_id)).size;
-  const conferir = criancas.filter((k) => k.ficha_estado === 'ENVIADO').length;
+  const conferir = ativos.filter((k) => k.ficha_estado === 'ENVIADO').length;
 
   return (
     <main className="w pagina">
@@ -99,7 +99,7 @@ export default function Criancas({ ano, usuario }) {
               <span className="n">
                 {k.nome}
                 <small>{linhaContato(k)}</small>
-                {podeEditar && k.tipo !== 'DIRECAO' && k.ativo && (
+                {podeEditar && k.ativo && (
                   <small className={`ficha-st ${k.ficha_estado || 'SEM'}`}>
                     <Trilha pct={k.ficha_pct || 0} estado={`· ${k.ficha_estado ? ESTADO_FICHA[k.ficha_estado][0].replace('Ficha aprovada', 'Aprovada') : 'Ficha não enviada'}`} />
                   </small>
@@ -315,7 +315,7 @@ function Ficha({ ano, usuario, crianca: k, onEditar, onFechar }) {
         {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}
         {k.nascimento && <><br />Nascimento: {dataBR(k.nascimento)}</>}
       </p>
-      {k.tipo !== 'DIRECAO' && k.ativo && api.temSetor(usuario, 'secretaria') && <FormularioBloco crianca={k} />}
+      {k.ativo && api.temSetor(usuario, 'secretaria') && <FormularioBloco crianca={k} />}
       </div>
       {cobs && (
         <div className="mini-cards">

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../api.js';
 import Modal from './Modal.jsx';
 import PdfModal from './PdfModal.jsx';
-import { SECOES, visivel, mostrar, responsavelLegal, dataExtenso } from '../formulario.js';
+import { secoesDe, visivel, mostrar, responsavelLegal, dataExtenso } from '../formulario.js';
 import { pdfFicha, nomeArquivo } from '../pdf.js';
 
 // Bloco "Formulário dos pais" dentro da ficha da criança (setor secretaria)
@@ -55,12 +55,15 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
     }
   }
 
-  if (!f) return <section className="bloco-form"><h4>Ficha do aventureiro</h4><p className="dica">{erro || 'Carregando…'}</p></section>;
+  const titulo = k.tipo === 'DIRECAO' ? 'Ficha da direção' : 'Ficha do aventureiro';
+  if (!f) return <section className="bloco-form"><h4>{titulo}</h4><p className="dica">{erro || 'Carregando…'}</p></section>;
 
   const a = f.atual;
   const est = a?.estado;
   const url = a && linkDe(a.token);
-  const texto = a && `Olá! Aqui é da direção do Clube de Aventureiros Edificadores. ${a.recado ? 'Precisamos de um ajuste na ficha' : 'Por favor, preencha a ficha'} de ${k.nome} para 2027 (inscrição, ficha médica e autorizações) neste link:\n${url}\n\nO link vale até ${dataBR(a.expira_em)}.`;
+  const texto = a && (k.tipo === 'DIRECAO'
+    ? `Olá, ${k.nome.split(' ')[0]}! ${a.recado ? 'Precisamos de um ajuste na sua ficha da direção' : 'Por favor, preencha a sua ficha da direção'} do Clube de Aventureiros Edificadores para 2027 (dados pessoais, ficha médica e autorizações) neste link:\n${url}\n\nO link vale até ${dataBR(a.expira_em)}.`
+    : `Olá! Aqui é da direção do Clube de Aventureiros Edificadores. ${a.recado ? 'Precisamos de um ajuste na ficha' : 'Por favor, preencha a ficha'} de ${k.nome} para 2027 (inscrição, ficha médica e autorizações) neste link:\n${url}\n\nO link vale até ${dataBR(a.expira_em)}.`);
   const tel = k.telefone || k.telefone2;
 
   async function copiar() {
@@ -76,11 +79,11 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
   return (
     <section className="bloco-form">
       <div className="bloco-form-cab">
-        <h4>Ficha do aventureiro</h4>
+        <h4>{titulo}</h4>
         {est && <span className={`pill ${ESTADO_FICHA[est][1]}`}>{ESTADO_FICHA[est][0]}</span>}
       </div>
 
-      {!a && <p className="dica">Ainda não foi enviado o formulário. Gere o link e mande para o responsável pelo WhatsApp. Ele vale 15 dias.</p>}
+      {!a && <p className="dica">Ainda não foi enviado o formulário. Gere o link e mande {k.tipo === 'DIRECAO' ? 'para a pessoa' : 'para o responsável'} pelo WhatsApp. Ele vale 15 dias.</p>}
       {est === 'ABERTO' && (
         <p className="dica">
           Link aberto até <b>{dataBR(a.expira_em)}</b>.{a.recado && <> Recado enviado: “{a.recado}”</>}
@@ -145,7 +148,8 @@ function useImagem(id) {
 }
 
 function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeito }) {
-  const d = ficha.dados || {};
+  const d = { ...(ficha.dados || {}), tipo_ficha: k.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA' };
+  const SECS = secoesDe(d);
   const antes = anterior?.dados || null;
   const foto = useImagem(ficha.foto_id || anterior?.foto_id);
   const ass = useImagem(ficha.assinatura_id);
@@ -156,7 +160,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
   const legal = responsavelLegal(d);
 
   const mudou = (c) => antes && mostrar(c, d) !== mostrar(c, antes);
-  const qtdMudou = antes ? SECOES.flatMap((s) => s.campos).filter((c) => c.k && mudou(c)).length + (antes.imagem !== d.imagem ? 1 : 0) : 0;
+  const qtdMudou = antes ? SECS.flatMap((s) => s.campos).filter((c) => c.k && mudou(c)).length + (antes.imagem !== d.imagem ? 1 : 0) : 0;
 
   async function aprovar() {
     setAguarde(true);
@@ -175,7 +179,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
       <div className="conf">
         {conferir && (
           <p className="dica">
-            {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.'}
+            {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : (k.tipo === 'DIRECAO' ? 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e o celular vão para o cadastro.' : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.')}
           </p>
         )}
         <div className="conf-foto">
@@ -183,11 +187,11 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
           <div>
             <b>{d.nome}</b>
             <small>{[d.sexo, mostrar({ k: 'nascimento', t: 'date' }, d)].filter(Boolean).join(' · ')}</small>
-            <small>Responsável legal: {legal.nome} ({legal.parentesco}){legal.telefone && ` · ${legal.telefone}`}</small>
+            <small>{k.tipo === 'DIRECAO' ? `${d.funcao || 'Direção'}${d.celular ? ` · ${d.celular}` : ''}` : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
           </div>
         </div>
 
-        {SECOES.map((s) => (
+        {SECS.map((s) => (
           <div key={s.id} className="conf-secao">
             <h4>{s.titulo}</h4>
             <dl>

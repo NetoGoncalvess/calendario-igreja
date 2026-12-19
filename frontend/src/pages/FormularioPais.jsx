@@ -1,10 +1,9 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { SECOES, TERMO_IMAGEM, DECL_INSCRICAO, DECL_MEDICA, visivel, valoresPadrao, errosSecao, responsavelLegal, dataExtenso } from '../formulario.js';
+import { SECOES, SECOES_DIRECAO, TERMO_IMAGEM, DECL_INSCRICAO, DECL_MEDICA, visivel, valoresPadrao, errosSecao, responsavelLegal, dataExtenso } from '../formulario.js';
 import { comprimir, paraBase64 } from '../util.js';
 
 // Página pública que o responsável abre pelo link do WhatsApp (sem login).
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-const PASSOS = [...SECOES.map((s) => s.titulo), 'Autorizações e assinatura'];
 
 const MENSAGENS = {
   ENVIADO: ['Ficha recebida', 'Obrigado! A direção do clube vai conferir as informações. Se precisar corrigir algo, você receberá um novo aviso.'],
@@ -26,6 +25,9 @@ export default function FormularioPais({ token }) {
   const [enviado, setEnviado] = useState(false);
   const assinatura = useRef(null);
   const topo = useRef(null);
+  const direcao = info?.tipo === 'DIRECAO';
+  const SECS = direcao ? SECOES_DIRECAO : SECOES;
+  const PASSOS = [...SECS.map((s) => s.titulo), 'Autorizações e assinatura'];
 
   useEffect(() => {
     fetch(`${BASE}/api/formulario/${token}`)
@@ -63,7 +65,7 @@ export default function FormularioPais({ token }) {
   }
 
   function errosPasso() {
-    if (passo < SECOES.length) return errosSecao(SECOES[passo], d);
+    if (passo < SECS.length) return errosSecao(SECS[passo], d);
     const e = {};
     if (!d.aceite_inscricao) e.aceite_inscricao = 'Marque para continuar';
     if (!d.aceite_medica) e.aceite_medica = 'Marque para continuar';
@@ -80,7 +82,7 @@ export default function FormularioPais({ token }) {
       setTimeout(() => document.querySelector('.fp-erro')?.closest('.fp-campo')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
       return;
     }
-    if (passo === SECOES.length - 1 && !d.assinante_nome) set('assinante_nome', responsavelLegal(d).nome);
+    if (passo === SECS.length - 1 && !d.assinante_nome) set('assinante_nome', responsavelLegal(d).nome);
     if (passo < PASSOS.length - 1) irPara(passo + 1);
     else enviar();
   }
@@ -124,7 +126,7 @@ export default function FormularioPais({ token }) {
     <header className="fp-topo" ref={topo}>
       <img src="/logo-192.png" alt="" width="56" height="56" />
       <div>
-        <h1>Ficha do Aventureiro</h1>
+        <h1>{direcao ? 'Ficha da Direção' : 'Ficha do Aventureiro'}</h1>
         <p>Clube de Aventureiros Edificadores · IASD Raiz</p>
       </div>
     </header>
@@ -138,7 +140,7 @@ export default function FormularioPais({ token }) {
   }
 
   const prazo = new Date(info.expira_em).toLocaleDateString('pt-BR');
-  const s = SECOES[passo];
+  const s = SECS[passo];
   const legal = responsavelLegal(d);
 
   return (
@@ -147,7 +149,7 @@ export default function FormularioPais({ token }) {
       <main className="fp-corpo">
         {passo === 0 && (
           <div className="fp-intro">
-            <p>Olá! Esta é a ficha de <b>{info.crianca}</b> para 2027. Leva uns 10 minutos. O que você preencher fica salvo neste aparelho até enviar.</p>
+            <p>Olá{direcao && <>, <b>{info.crianca}</b></>}! {direcao ? 'Esta é a sua ficha da direção do clube' : <>Esta é a ficha de <b>{info.crianca}</b></>} para 2027. Leva uns 10 minutos. O que você preencher fica salvo neste aparelho até enviar.</p>
             <p className="dica">Pode enviar até <b>{prazo}</b>.</p>
           </div>
         )}
@@ -155,7 +157,7 @@ export default function FormularioPais({ token }) {
           <div className="fp-recado"><b>Recado da direção:</b> {info.recado}</div>
         )}
 
-        <div className="fp-passos" aria-label={`Passo ${passo + 1} de ${PASSOS.length}`}>
+        <div className="fp-passos" style={{ gridTemplateColumns: `repeat(${PASSOS.length}, 1fr)` }} aria-label={`Passo ${passo + 1} de ${PASSOS.length}`}>
           {PASSOS.map((p, i) => <span key={p} className={i < passo ? 'feito' : i === passo ? 'atual' : ''} />)}
         </div>
         <p className="fp-passo-n">Passo {passo + 1} de {PASSOS.length}</p>
@@ -163,11 +165,11 @@ export default function FormularioPais({ token }) {
 
         {s && (
           <div className="fp-grade">
-            {s.id === 'crianca' && (
+            {s.foto && (
               <div className="fp-campo largo fp-foto">
                 <span className="fp-l">Foto 3x4 (opcional)</span>
                 <div className="fp-foto-linha">
-                  <div className="fp-foto-box">{foto ? <img src={foto.url} alt="Foto da criança" /> : <span>{info.tem_foto ? 'Foto já enviada' : 'Sem foto'}</span>}</div>
+                  <div className="fp-foto-box">{foto ? <img src={foto.url} alt="Foto 3x4" /> : <span>{info.tem_foto ? 'Foto já enviada' : 'Sem foto'}</span>}</div>
                   <div className="fp-foto-bts">
                     <label className="btn-g fp-arq">Tirar foto<input type="file" accept="image/*" capture="user" onChange={(e) => escolherFoto(e.target.files[0])} /></label>
                     <label className="btn-g fp-arq">Escolher da galeria<input type="file" accept="image/*" onChange={(e) => escolherFoto(e.target.files[0])} /></label>
@@ -203,7 +205,11 @@ export default function FormularioPais({ token }) {
             <div className="fp-campo largo">
               <h3>Termo de autorização de uso de imagem</h3>
               <p className="fp-termo">
-                <b>{d.nome}</b>, nacionalidade {d.nacionalidade || '—'}, menor de idade, neste ato devidamente representado(a) por seu(sua) responsável legal, <b>{legal.nome || '—'}</b>, nacionalidade {d.legal_nacionalidade || '—'}, estado civil {d.legal_estado_civil || '—'}, RG nº {d.legal_rg || '—'}, CPF nº {legal.cpf || '—'}, residente na {d.endereco || '—'}, {d.bairro}, município de {d.cidade}/{d.estado}.
+                {direcao ? (
+                  <>Eu, <b>{d.nome}</b>, nacionalidade {d.nacionalidade || '—'}, estado civil {d.estado_civil || '—'}, RG nº {d.rg || '—'}, CPF nº {d.cpf || '—'}, residente na {d.endereco || '—'}, {d.bairro}, município de {d.cidade}/{d.estado}.</>
+                ) : (
+                  <><b>{d.nome}</b>, nacionalidade {d.nacionalidade || '—'}, menor de idade, neste ato devidamente representado(a) por seu(sua) responsável legal, <b>{legal.nome || '—'}</b>, nacionalidade {d.legal_nacionalidade || '—'}, estado civil {d.legal_estado_civil || '—'}, RG nº {d.legal_rg || '—'}, CPF nº {legal.cpf || '—'}, residente na {d.endereco || '—'}, {d.bairro}, município de {d.cidade}/{d.estado}.</>
+                )}
               </p>
               <p className="fp-termo">{TERMO_IMAGEM}</p>
               <div className="fp-op">

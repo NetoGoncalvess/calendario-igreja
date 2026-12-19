@@ -179,9 +179,12 @@ r.get('/criancas', exige(...VER), async (req, res) => {
   );
   // % da ficha preenchida (só o número sai daqui; os dados da ficha não)
   res.json(rows.map(({ f_dados, f_assinada, f_aprovada, ...k }) => {
-    if (k.tipo !== 'CRIANCA') return k;
-    const base = { nome: k.nome, nascimento: k.nascimento, pai_nome: k.responsavel, pai_celular: k.telefone, mae_nome: k.responsavel2, mae_celular: k.telefone2 };
-    const d = f_dados || f_aprovada;
+    const direcao = k.tipo === 'DIRECAO';
+    const base = direcao
+      ? { tipo_ficha: 'DIRECAO', nome: k.nome, nascimento: k.nascimento, celular: k.telefone }
+      : { nome: k.nome, nascimento: k.nascimento, pai_nome: k.responsavel, pai_celular: k.telefone, mae_nome: k.responsavel2, mae_celular: k.telefone2 };
+    const salvo = f_dados || f_aprovada;
+    const d = salvo && { ...salvo, tipo_ficha: direcao ? 'DIRECAO' : 'CRIANCA' };
     return { ...k, ficha_pct: progresso(d || base, d ? f_assinada || !!f_aprovada : false) };
   }));
 });

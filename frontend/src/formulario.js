@@ -33,7 +33,12 @@ export const SECOES = [
       { k: 'colegio', l: 'Colégio' },
       { k: 'serie', l: 'Série (ano)' },
       { k: 'bolsa_familia', l: 'Beneficiado pelo Bolsa Família?', t: 'radio', op: SN },
-      { k: 'classes', l: 'Classes investidas', t: 'checks', op: ['Abelhinhas', 'Luminares', 'Edificadores', 'Mãos Ajudadoras'], largo: true },
+      {
+        k: 'classes', l: 'Classes investidas', t: 'checks', req: true, largo: true,
+        op: ['Abelhinhas', 'Luminares', 'Edificadores', 'Mãos Ajudadoras', 'Nenhuma', 'Primeira vez no clube'],
+        unicas: ['Nenhuma', 'Primeira vez no clube'], // não combinam com as classes
+        dica: 'Marque "Nenhuma" se participou do clube mas não recebeu classe (por exemplo, faltou no dia da investidura).',
+      },
       { k: 'endereco', l: 'Endereço (rua e número)', req: true, largo: true },
       { k: 'bairro', l: 'Bairro', req: true },
       { k: 'cep', l: 'CEP', t: 'cep' },
@@ -99,7 +104,7 @@ export const SECOES = [
 ];
 
 export const TERMO_IMAGEM =
-  'AUTORIZO o uso de imagem em todo e qualquer material entre fotos e documentos para ser utilizado em campanhas promocionais e institucionais do CLUBE DE AVENTUREIROS EDIFICADORES, sejam essas destinadas à divulgação ao público em geral. A presente autorização é concedida a título gratuito, abrangendo o uso da imagem acima mencionada em todo território nacional, das seguintes formas: (I) outdoor; (II) folhetos em geral (encartes, mala direta, catálogo, etc.); (III) folder de apresentação; (IV) anúncios em revistas e jornais em geral; (V) home page (Facebook); (VI) cartazes; (VII) mídia eletrônica (painéis, vídeos, televisão, programa para rádio, entre outros). Por esta ser a expressão da minha vontade, declaro que autorizo o uso acima descrito sem que nada haja a ser reclamado a título de direitos conexos à imagem ou a qualquer outro, e assino a presente autorização.';
+  'AUTORIZO o uso de imagem em todo e qualquer material entre fotos e documentos para ser utilizado em campanhas promocionais e institucionais do CLUBE DE AVENTUREIROS EDIFICADORES, sejam essas destinadas à divulgação ao público em geral. A presente autorização é concedida a título gratuito, abrangendo o uso da imagem acima mencionada em todo território nacional, das seguintes formas: (I) outdoor; (II) folhetos em geral (encartes, mala direta, catálogo, etc.); (III) folder de apresentação; (IV) anúncios em revistas e jornais em geral; (V) redes sociais (Facebook e Instagram); (VI) cartazes; (VII) mídia eletrônica (painéis, vídeos, televisão, programa para rádio, entre outros). Por esta ser a expressão da minha vontade, declaro que autorizo o uso acima descrito sem que nada haja a ser reclamado a título de direitos conexos à imagem ou a qualquer outro, e assino a presente autorização.';
 export const DECL_INSCRICAO = 'Atesto serem VERDADEIRAS todas as informações preenchidas na ficha de inscrição.';
 export const DECL_MEDICA = 'Atesto serem VERDADEIRAS todas as informações médicas preenchidas e me responsabilizo por quaisquer acidentes que venham a ocorrer em decorrência do não informe de problemas médicos de qualquer natureza.';
 
@@ -174,11 +179,11 @@ export function progresso(d, assinada = false) {
   let total = 0;
   let feito = 0;
   SECOES.forEach((s) => s.campos.forEach((c) => {
-    if (!c.k || c.t === 'checks' || !visivel(c, d)) return;
+    if (!c.k || (c.t === 'checks' && !c.req) || !visivel(c, d)) return;
     if ((semPai && c.k.startsWith('pai_')) || (semMae && c.k.startsWith('mae_'))) return;
     total++;
     const v = d[c.k];
-    const ok = c.t === 'sn' ? v === 'Não' || (v === 'Sim' && String(d[`${c.k}_det`] || '').trim()) : String(v ?? '').trim();
+    const ok = c.t === 'checks' ? (v || []).length > 0 : c.t === 'sn' ? v === 'Não' || (v === 'Sim' && String(d[`${c.k}_det`] || '').trim()) : String(v ?? '').trim();
     if (ok) feito++;
   }));
   const termos = [d.aceite_inscricao, d.aceite_medica, d.imagem, assinada];

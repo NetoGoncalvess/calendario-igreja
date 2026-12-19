@@ -258,7 +258,17 @@ function Campo({ c, d, set, erro }) {
       <div className="fp-op" aria-labelledby={`${id}-l`}>
         {c.op.map((o) => (
           <label key={o} className={lista.includes(o) ? 'on' : ''}>
-            <input type="checkbox" checked={lista.includes(o)} onChange={(e) => set(c.k, e.target.checked ? [...lista, o] : lista.filter((x) => x !== o))} /> {o}
+            <input
+              type="checkbox"
+              checked={lista.includes(o)}
+              onChange={(e) => {
+                const unicas = c.unicas || [];
+                // "Nenhuma" e "Primeira vez" não combinam com as classes (nem entre si)
+                const nova = !e.target.checked ? lista.filter((x) => x !== o)
+                  : unicas.includes(o) ? [o] : [...lista.filter((x) => !unicas.includes(x)), o];
+                set(c.k, nova);
+              }}
+            /> {o}
           </label>
         ))}
       </div>

@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
 import path from 'path';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { pool, criarTabelas } from './db.js';
 import { cargaInicial } from './carga.js';
@@ -113,8 +113,17 @@ app.put('/api/temas/:ano/:mes', exigeAdmin, async (req, res) => {
 // Frontend (build do Vite) servido pelo próprio Express — um serviço só no Railway
 const DIST = fileURLToPath(new URL('../frontend/dist', import.meta.url));
 if (existsSync(DIST)) {
-  app.use(express.static(DIST));
-  app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(DIST, 'index.html')));
+  app.use(express.static(DIST, { index: false }));
+  // Link do formulário: a prévia do WhatsApp mostra "Ficha 2027" em vez de "Calendário"
+  const html = () => readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const meta = (req, titulo, descricao) =>
+    `<title>${titulo}</title>\n    <meta property="og:title" content="${titulo}" />\n    <meta property="og:description" content="${descricao}" />\n    <meta property="og:image" content="${req.protocol}://${req.get('host')}/logo-512.png" />`;
+  app.get(/^\/ficha\/[\w-]+\/?$/, (req, res) => {
+    res.type('html').send(html().replace(/<title>[^<]*<\/title>/, meta(req, 'Ficha 2027 · Clube de Aventureiros Edificadores', 'Ficha de inscrição, ficha médica e autorizações. Preencha pelo celular.')));
+  });
+  app.get(/^\/(?!api\/).*/, (req, res) => {
+    res.type('html').send(html().replace(/<title>[^<]*<\/title>/, meta(req, 'Calendário Edificadores 2027', 'Calendário do Clube de Aventureiros Edificadores e da igreja.')));
+  });
 }
 
 app.use((err, _req, res, _next) => {

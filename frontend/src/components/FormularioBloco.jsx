@@ -61,18 +61,17 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
   const a = f.atual;
   const est = a?.estado;
   const url = a && linkDe(a.token);
-  const texto = a && (k.tipo === 'DIRECAO'
-    ? `Olá, ${k.nome.split(' ')[0]}! ${a.recado ? 'Precisamos de um ajuste na sua ficha da direção' : 'Por favor, preencha a sua ficha da direção'} do Clube de Aventureiros Edificadores para 2027 (dados pessoais, ficha médica e autorizações) neste link:\n${url}\n\nO link vale até ${dataBR(a.expira_em)}.`
-    : `Olá! Aqui é da direção do Clube de Aventureiros Edificadores. ${a.recado ? 'Precisamos de um ajuste na ficha' : 'Por favor, preencha a ficha'} de ${k.nome} para 2027 (inscrição, ficha médica e autorizações) neste link:\n${url}\n\nO link vale até ${dataBR(a.expira_em)}.`);
+  // Mensagem do WhatsApp: cadastro (1ª vez), ajuste (devolvida com recado) ou atualização (já tinha ficha aprovada)
+  const texto = a && montarMensagem(k, a, url, !!f.aprovada);
   const tel = k.telefone || k.telefone2;
 
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(texto);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2500);
     } catch {
-      window.prompt('Copie o link:', url);
+      window.prompt('Copie a mensagem:', texto);
     }
   }
 
@@ -99,7 +98,7 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
         {est === 'ABERTO' && (
           <>
             <a className="btn-p" href={whatsapp(tel, texto)} target="_blank" rel="noreferrer">Enviar pelo WhatsApp</a>
-            <button className="btn-g" onClick={copiar}>{copiado ? 'Link copiado' : 'Copiar link'}</button>
+            <button className="btn-g" onClick={copiar}>{copiado ? 'Mensagem copiada' : 'Copiar mensagem'}</button>
           </>
         )}
         {est === 'ENVIADO' && <button className="btn-p" onClick={() => setVer('conferir')}>Conferir ficha</button>}
@@ -134,6 +133,22 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
       )}
     </section>
   );
+}
+
+function montarMensagem(k, a, url, jaTinha) {
+  const direcao = k.tipo === 'DIRECAO';
+  const primeiro = k.nome.split(' ')[0];
+  const ficha = direcao ? 'a sua ficha da direção' : `a ficha de ${k.nome}`;
+  const conteudo = direcao ? 'dados pessoais, ficha médica e autorizações' : 'inscrição, ficha médica e autorizações';
+  const ola = direcao ? `Olá, ${primeiro}! Aqui é da direção do Clube de Aventureiros Edificadores.` : 'Olá! Aqui é da direção do Clube de Aventureiros Edificadores.';
+  const prazo = `O link vale até ${dataBR(a.expira_em)}.`;
+  if (a.recado) {
+    return `${ola}\n\nRecebemos ${ficha}, obrigado! Precisamos de um ajuste:\n*${a.recado}*\n\nO formulário já está preenchido, é só corrigir e enviar de novo:\n${url}\n\n${prazo}`;
+  }
+  if (jaTinha) {
+    return `${ola}\n\nChegou a hora de atualizar ${ficha} para 2027 (${conteudo}). O formulário já vem preenchido com os dados do ano passado: é só conferir, corrigir o que mudou e assinar.\n${url}\n\n${prazo}`;
+  }
+  return `${ola}\n\nPor favor, preencha ${ficha} para 2027 (${conteudo}). Leva uns 10 minutos e dá para fazer pelo celular:\n${url}\n\n${prazo} Qualquer dúvida, é só responder esta mensagem.`;
 }
 
 function useImagem(id) {

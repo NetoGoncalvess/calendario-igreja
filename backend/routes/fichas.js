@@ -36,7 +36,7 @@ async function preenchimento(ficha) {
   const tipo_ficha = k.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA';
   if (ficha.dados) return { ...ficha.dados, tipo_ficha }; // devolvido: o pai só corrige o que mandou
   if (k.ficha) return { ...k.ficha, tipo_ficha }; // já tem ficha aprovada: só atualiza
-  if (tipo_ficha === 'DIRECAO') return { tipo_ficha, nome: k.nome, nascimento: k.nascimento || '', celular: k.tel_proprio || '' };
+  if (tipo_ficha === 'DIRECAO') return { tipo_ficha, nome: k.nome, nascimento: k.nascimento || '' };
   return { tipo_ficha, nome: k.nome, nascimento: k.nascimento || '', pai_nome: k.r1 || '', pai_celular: k.t1 || '', mae_nome: k.r2 || '', mae_celular: k.t2 || '' };
 }
 

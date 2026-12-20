@@ -181,7 +181,7 @@ r.get('/criancas', exige(...VER), async (req, res) => {
   res.json(rows.map(({ f_dados, f_assinada, f_aprovada, ...k }) => {
     const direcao = k.tipo === 'DIRECAO';
     const base = direcao
-      ? { tipo_ficha: 'DIRECAO', nome: k.nome, nascimento: k.nascimento, celular: k.telefone }
+      ? { tipo_ficha: 'DIRECAO', nome: k.nome, nascimento: k.nascimento }
       : { nome: k.nome, nascimento: k.nascimento, pai_nome: k.responsavel, pai_celular: k.telefone, mae_nome: k.responsavel2, mae_celular: k.telefone2 };
     const salvo = f_dados || f_aprovada;
     const d = salvo && { ...salvo, tipo_ficha: direcao ? 'DIRECAO' : 'CRIANCA' };

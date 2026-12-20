@@ -410,7 +410,7 @@ export async function pdfFicha({ dados: d, foto, assinatura }) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(...CINZA);
-  doc.text(direcao ? `Direção · ${d.funcao || ''}${d.celular ? ` · ${d.celular}` : ''}` : `Responsável legal: ${legal.nome} (${legal.parentesco || ''})${legal.telefone ? ` · ${legal.telefone}` : ''}`, 10, 39);
+  doc.text(direcao ? 'Direção' : `Responsável legal: ${legal.nome} (${legal.parentesco || ''})${legal.telefone ? ` · ${legal.telefone}` : ''}`, 10, 39);
   doc.setTextColor(17, 21, 34);
   // todas as seções menos a médica entram na ficha de inscrição
   SECS.filter((s) => s.id !== 'medica').forEach((s, i) => tabela(s, i === 0 ? (foto ? 58 : 44) : doc.lastAutoTable.finalY + 4));
@@ -432,7 +432,7 @@ export async function pdfFicha({ dados: d, foto, assinatura }) {
   doc.setFontSize(10);
   doc.setTextColor(17, 21, 34);
   const qualif = direcao
-    ? `Eu, ${d.nome}, nacionalidade ${d.nacionalidade || '—'}, estado civil ${d.estado_civil || '—'}, portador(a) da Cédula de Identidade RG nº ${d.rg || '—'}, inscrito(a) no CPF sob nº ${d.cpf || '—'}, residente na ${d.endereco || '—'}, ${d.bairro || ''}, município de ${d.cidade || '—'}/${d.estado || ''}.`
+    ? `Eu, ${d.nome}, nacionalidade ${d.nacionalidade || '—'}, portador(a) da Cédula de Identidade RG nº ${d.rg || '—'}, inscrito(a) no CPF sob nº ${d.cpf || '—'}, residente na ${d.endereco || '—'}, ${d.bairro || ''}, município de ${d.cidade || '—'}/${d.estado || ''}.`
     : `${d.nome}, nacionalidade ${d.nacionalidade || '—'}, menor de idade, neste ato devidamente representado(a) por seu(sua) responsável legal, ${legal.nome || '—'}, nacionalidade ${d.legal_nacionalidade || '—'}, estado civil ${d.legal_estado_civil || '—'}, portador(a) da Cédula de Identidade RG nº ${d.legal_rg || '—'}, inscrito(a) no CPF sob nº ${legal.cpf || '—'}, residente na ${d.endereco || '—'}, ${d.bairro || ''}, município de ${d.cidade || '—'}/${d.estado || ''}.`;
   const termo = d.imagem === 'Não autorizo'
     ? (direcao ? 'NÃO AUTORIZO o uso da minha imagem' : 'NÃO AUTORIZO o uso de imagem da criança acima') + ' em materiais do CLUBE DE AVENTUREIROS EDIFICADORES.'
@@ -448,7 +448,7 @@ export async function pdfFicha({ dados: d, foto, assinatura }) {
   y = assinaturaBloco(y + 10, '');
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
-  (direcao ? [`Nome: ${d.nome}`, `Função: ${d.funcao || '—'}`, `Telefone p/ contato: ${d.celular || '—'}`] : [`Nome da criança: ${d.nome}`, `Por seu responsável legal: ${legal.nome}`, `Telefone p/ contato: ${legal.telefone || '—'}`]).forEach((l, i) => doc.text(l, 10, y + 6 + i * 6));
+  (direcao ? [`Nome: ${d.nome}`, 'Direção do clube', `Telefone p/ contato: ${legal.telefone || '—'}`] : [`Nome da criança: ${d.nome}`, `Por seu responsável legal: ${legal.nome}`, `Telefone p/ contato: ${legal.telefone || '—'}`]).forEach((l, i) => doc.text(l, 10, y + 6 + i * 6));
 
   rodapes(doc);
   return doc;

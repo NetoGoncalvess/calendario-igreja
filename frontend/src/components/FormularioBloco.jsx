@@ -139,7 +139,7 @@ function montarMensagem(k, a, url, jaTinha) {
   const direcao = k.tipo === 'DIRECAO';
   const primeiro = k.nome.split(' ')[0];
   const ficha = direcao ? 'a sua ficha da direção' : `a ficha de ${k.nome}`;
-  const conteudo = direcao ? 'dados pessoais, ficha médica e autorizações' : 'inscrição, ficha médica e autorizações';
+  const conteudo = 'inscrição, ficha médica e autorizações';
   const ola = direcao ? `Olá, ${primeiro}! Aqui é da direção do Clube de Aventureiros Edificadores.` : 'Olá! Aqui é da direção do Clube de Aventureiros Edificadores.';
   const prazo = `O link vale até ${dataBR(a.expira_em)}.`;
   if (a.recado) {
@@ -194,7 +194,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
       <div className="conf">
         {conferir && (
           <p className="dica">
-            {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : (k.tipo === 'DIRECAO' ? 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e o celular vão para o cadastro.' : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.')}
+            {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : (k.tipo === 'DIRECAO' ? 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome e a data de nascimento vão para o cadastro.' : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.')}
           </p>
         )}
         <div className="conf-foto">
@@ -202,7 +202,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
           <div>
             <b>{d.nome}</b>
             <small>{[d.sexo, mostrar({ k: 'nascimento', t: 'date' }, d)].filter(Boolean).join(' · ')}</small>
-            <small>{k.tipo === 'DIRECAO' ? `${d.funcao || 'Direção'}${d.celular ? ` · ${d.celular}` : ''}` : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
+            <small>{k.tipo === 'DIRECAO' ? 'Direção' : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
           </div>
         </div>
 

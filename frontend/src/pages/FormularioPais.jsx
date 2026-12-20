@@ -206,7 +206,7 @@ export default function FormularioPais({ token }) {
               <h3>Termo de autorização de uso de imagem</h3>
               <p className="fp-termo">
                 {direcao ? (
-                  <>Eu, <b>{d.nome}</b>, nacionalidade {d.nacionalidade || '—'}, estado civil {d.estado_civil || '—'}, RG nº {d.rg || '—'}, CPF nº {d.cpf || '—'}, residente na {d.endereco || '—'}, {d.bairro}, município de {d.cidade}/{d.estado}.</>
+                  <>Eu, <b>{d.nome}</b>, nacionalidade {d.nacionalidade || '—'}, RG nº {d.rg || '—'}, CPF nº {d.cpf || '—'}, residente na {d.endereco || '—'}, {d.bairro}, município de {d.cidade}/{d.estado}.</>
                 ) : (
                   <><b>{d.nome}</b>, nacionalidade {d.nacionalidade || '—'}, menor de idade, neste ato devidamente representado(a) por seu(sua) responsável legal, <b>{legal.nome || '—'}</b>, nacionalidade {d.legal_nacionalidade || '—'}, estado civil {d.legal_estado_civil || '—'}, RG nº {d.legal_rg || '—'}, CPF nº {legal.cpf || '—'}, residente na {d.endereco || '—'}, {d.bairro}, município de {d.cidade}/{d.estado}.</>
                 )}

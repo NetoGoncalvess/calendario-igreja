@@ -108,44 +108,6 @@ export const SECOES = [
   },
 ];
 
-// ===== Ficha da direção (adulto): dados pessoais + emergência + a mesma ficha médica =====
-const FUNCOES = ['Diretor(a)', 'Diretor(a) associado(a)', 'Secretário(a)', 'Tesoureiro(a)', 'Conselheiro(a)', 'Instrutor(a)', 'Capelão / capelã', 'Apoio'];
-const CAMISETAS_ADULTO = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'];
-export const SECOES_DIRECAO = [
-  {
-    id: 'pessoal',
-    foto: true,
-    titulo: 'Dados pessoais',
-    folha: 'Ficha de Inscrição',
-    campos: [
-      { k: 'nome', l: 'Nome completo', req: true, largo: true },
-      { k: 'sexo', l: 'Sexo', t: 'radio', op: ['Masculino', 'Feminino'], req: true },
-      { k: 'nascimento', l: 'Data de nascimento', t: 'date', req: true },
-      { k: 'nacionalidade', l: 'Nacionalidade', def: 'Brasileira' },
-      { k: 'estado_civil', l: 'Estado civil', t: 'select', op: ESTADO_CIVIL },
-      { k: 'funcao', l: 'Função na direção', t: 'select', op: FUNCOES, req: true },
-      { k: 'profissao', l: 'Profissão' },
-      { k: 'igreja', l: 'Igreja onde é membro', def: 'IASD Raiz' },
-      { k: 'batizado', l: 'É batizado(a)?', t: 'radio', op: SN },
-      { k: 'endereco', l: 'Endereço (rua e número)', req: true, largo: true },
-      { k: 'bairro', l: 'Bairro', req: true },
-      { k: 'cep', l: 'CEP', t: 'cep' },
-      { k: 'cidade', l: 'Cidade', def: 'Manaus', req: true },
-      { k: 'estado', l: 'Estado', def: 'AM' },
-      { k: 'rg', l: 'RG' },
-      { k: 'orgao', l: 'Órgão expedidor' },
-      { k: 'cpf', l: 'CPF', t: 'cpf' },
-      { k: 'email', l: 'E-mail', t: 'email' },
-      { k: 'celular', l: 'Celular / WhatsApp', t: 'tel', req: true },
-      { k: 'camiseta', l: 'Tamanho da camiseta', t: 'select', op: CAMISETAS_ADULTO },
-      { h: 'Contato de emergência', dica: 'Quem avisar se acontecer algo durante uma atividade.' },
-      { k: 'emerg_nome', l: 'Nome', req: true, largo: true },
-      { k: 'emerg_parentesco', l: 'Parentesco' },
-      { k: 'emerg_telefone', l: 'Telefone', t: 'tel', req: true },
-    ],
-  },
-];
-
 export const TERMO_IMAGEM =
   'AUTORIZO o uso de imagem em todo e qualquer material entre fotos e documentos para ser utilizado em campanhas promocionais e institucionais do CLUBE DE AVENTUREIROS EDIFICADORES, sejam essas destinadas à divulgação ao público em geral. A presente autorização é concedida a título gratuito, abrangendo o uso da imagem acima mencionada em todo território nacional, das seguintes formas: (I) outdoor; (II) folhetos em geral (encartes, mala direta, catálogo, etc.); (III) folder de apresentação; (IV) anúncios em revistas e jornais em geral; (V) redes sociais (Facebook e Instagram); (VI) cartazes; (VII) mídia eletrônica (painéis, vídeos, televisão, programa para rádio, entre outros). Por esta ser a expressão da minha vontade, declaro que autorizo o uso acima descrito sem que nada haja a ser reclamado a título de direitos conexos à imagem ou a qualquer outro, e assino a presente autorização.';
 export const DECL_INSCRICAO = 'Atesto serem VERDADEIRAS todas as informações preenchidas na ficha de inscrição.';
@@ -185,7 +147,7 @@ export function errosSecao(s, d) {
 
 // Nome, CPF e telefone de quem assina (responsável legal)
 export function responsavelLegal(d) {
-  if (ehDirecao(d)) return { nome: d.nome || '', cpf: d.cpf || '', telefone: d.celular || '', parentesco: d.funcao || 'Direção' };
+  if (ehDirecao(d)) return { nome: d.nome || '', cpf: d.cpf || '', telefone: d.pai_celular || d.mae_celular || '', parentesco: 'Direção' };
   const p = { Pai: 'pai', Mãe: 'mae', 'Outra pessoa': 'legal' }[d.legal_quem] || 'pai';
   return {
     nome: d[`${p}_nome`] || '',
@@ -236,7 +198,8 @@ export function progresso(d, assinada = false) {
   return Math.round((feito / total) * 100);
 }
 
-SECOES_DIRECAO.push(SECOES.find((s) => s.id === 'medica'));
+// A direção preenche exatamente a mesma ficha das crianças
+export const SECOES_DIRECAO = SECOES;
 
 // Qual ficha: a do aventureiro ou a da direção (marcada nos dados como tipo_ficha)
 export const ehDirecao = (d) => d?.tipo_ficha === 'DIRECAO';

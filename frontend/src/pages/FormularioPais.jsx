@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { SECOES, SECOES_DIRECAO, TERMO_IMAGEM, DECL_INSCRICAO, DECL_MEDICA, visivel, valoresPadrao, errosSecao, responsavelLegal, dataExtenso } from '../formulario.js';
-import { comprimir, paraBase64 } from '../util.js';
+import { paraBase64 } from '../util.js';
+import Recorte3x4 from '../components/Recorte3x4.jsx';
 
 // Página pública que o responsável abre pelo link do WhatsApp (sem login).
 const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -20,10 +21,12 @@ export default function FormularioPais({ token }) {
   const [d, setD] = useState({});
   const [passo, setPasso] = useState(0);
   const [erros, setErros] = useState({});
-  const [foto, setFoto] = useState(null); // { mime, base64, url }
+  const [foto, setFoto] = useState(null); // { mime, base64, url, original }
+  const [recortar, setRecortar] = useState(null); // arquivo aguardando ajuste 3x4
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const assinatura = useRef(null);
+  const original = useRef(null);
   const topo = useRef(null);
   const direcao = info?.tipo === 'DIRECAO';
   const SECS = direcao ? SECOES_DIRECAO : SECOES;
@@ -87,13 +90,22 @@ export default function FormularioPais({ token }) {
     else enviar();
   }
 
-  async function escolherFoto(arquivo) {
+  // Foto escolhida (câmera ou galeria) vai primeiro para o ajuste 3x4
+  function escolherFoto(e) {
+    const arquivo = e.target.files[0];
+    e.target.value = ''; // permite escolher a mesma foto de novo
     if (!arquivo) return;
+    if (!arquivo.type.startsWith('image/')) return setErros({ foto: 'Escolha um arquivo de imagem (foto).' });
+    setRecortar(arquivo);
+    original.current = arquivo;
+  }
+  async function fotoPronta(blob) {
+    setRecortar(null);
     try {
-      const blob = await comprimir(arquivo, 900);
-      setFoto({ mime: 'image/jpeg', base64: await paraBase64(blob), url: URL.createObjectURL(blob) });
-    } catch (e) {
-      setErros({ foto: e.message });
+      setFoto({ mime: 'image/jpeg', base64: await paraBase64(blob), url: URL.createObjectURL(blob), original: original.current });
+      setErros((x) => ({ ...x, foto: undefined }));
+    } catch (err) {
+      setErros({ foto: err.message });
     }
   }
 
@@ -171,8 +183,9 @@ export default function FormularioPais({ token }) {
                 <div className="fp-foto-linha">
                   <div className="fp-foto-box">{foto ? <img src={foto.url} alt="Foto 3x4" /> : <span>{info.tem_foto ? 'Foto já enviada' : 'Sem foto'}</span>}</div>
                   <div className="fp-foto-bts">
-                    <label className="btn-g fp-arq">Tirar foto<input type="file" accept="image/*" capture="user" onChange={(e) => escolherFoto(e.target.files[0])} /></label>
-                    <label className="btn-g fp-arq">Escolher da galeria<input type="file" accept="image/*" onChange={(e) => escolherFoto(e.target.files[0])} /></label>
+                    <label className="btn-g fp-arq">Tirar foto<input type="file" accept="image/*" capture="environment" onChange={escolherFoto} /></label>
+                    <label className="btn-g fp-arq">Escolher da galeria<input type="file" accept="image/*" onChange={escolherFoto} /></label>
+                    {foto && <button type="button" className="link" onClick={() => setRecortar(foto.original)}>Ajustar de novo</button>}
                   </div>
                 </div>
                 {erros.foto && <small className="fp-erro">{erros.foto}</small>}
@@ -234,6 +247,8 @@ export default function FormularioPais({ token }) {
 
         {erroGeral && <p className="erro">{erroGeral}</p>}
         {Object.values(erros).some(Boolean) && <p className="erro">Confira os campos marcados em vermelho.</p>}
+
+        {recortar && <Recorte3x4 arquivo={recortar} onPronto={fotoPronta} onCancelar={() => setRecortar(null)} />}
 
         <div className="fp-nav">
           {passo > 0 && <button className="btn-g" onClick={() => irPara(passo - 1)}>Voltar</button>}

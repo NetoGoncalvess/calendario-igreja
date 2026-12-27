@@ -194,7 +194,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
       <div className="conf">
         {conferir && (
           <p className="dica">
-            {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : (k.tipo === 'DIRECAO' ? 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome e a data de nascimento vão para o cadastro.' : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.')}
+            {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : (k.tipo === 'DIRECAO' ? 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e o celular vão para o cadastro.' : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.')}
           </p>
         )}
         <div className="conf-foto">
@@ -202,7 +202,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
           <div>
             <b>{d.nome}</b>
             <small>{[d.sexo, mostrar({ k: 'nascimento', t: 'date' }, d)].filter(Boolean).join(' · ')}</small>
-            <small>{k.tipo === 'DIRECAO' ? 'Direção' : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
+            <small>{k.tipo === 'DIRECAO' ? `Direção${legal.telefone ? ` · ${legal.telefone}` : ''}` : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
           </div>
         </div>
 

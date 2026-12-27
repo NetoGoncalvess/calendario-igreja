@@ -151,7 +151,7 @@ export function errosSecao(s, d) {
 
 // Nome, CPF e telefone de quem assina (responsável legal)
 export function responsavelLegal(d) {
-  if (ehDirecao(d)) return { nome: d.nome || '', cpf: d.cpf || '', telefone: d.pai_celular || d.mae_celular || '', parentesco: 'Direção' };
+  if (ehDirecao(d)) return { nome: d.nome || '', cpf: d.cpf || '', telefone: d.celular || d.whatsapp_num || '', parentesco: 'Direção' };
   const p = { Pai: 'pai', Mãe: 'mae', 'Outra pessoa': 'legal' }[d.legal_quem] || 'pai';
   return {
     nome: d[`${p}_nome`] || '',
@@ -204,8 +204,42 @@ export function progresso(d, assinada = false) {
   return Math.round((feito / total) * 100);
 }
 
-// A direção preenche exatamente a mesma ficha das crianças
-export const SECOES_DIRECAO = SECOES;
+// Ficha da direção: "Compromisso para Voluntários" (informações pessoais e educativas)
+// + a mesma ficha médica das crianças. As autorizações vêm no último passo.
+const classes = SECOES[0].campos.find((c) => c.k === 'classes');
+export const SECOES_DIRECAO = [
+  {
+    id: 'pessoal',
+    foto: true,
+    titulo: 'Informações pessoais',
+    folha: 'Compromisso para Voluntários',
+    campos: [
+      { k: 'nome', l: 'Nome completo', req: true, largo: true },
+      { k: 'igreja', l: 'Igreja', def: 'IASD Raiz' },
+      { k: 'distrito', l: 'Distrito' },
+      { k: 'endereco', l: 'Endereço (rua)', req: true, largo: true },
+      { k: 'numero', l: 'Nº' },
+      { k: 'bairro', l: 'Bairro', req: true },
+      { k: 'cidade', l: 'Cidade', def: 'Manaus', req: true },
+      { k: 'cep', l: 'CEP', t: 'cep' },
+      { k: 'estado', l: 'Estado', def: 'AM' },
+      { k: 'email', l: 'E-mail', t: 'email' },
+      { k: 'celular', l: 'Celular', t: 'tel', req: true },
+      { k: 'whatsapp_num', l: 'WhatsApp', t: 'tel', dica: 'Se for o mesmo número do celular, pode repetir.' },
+      { k: 'nascimento', l: 'Data de nascimento', t: 'date', req: true },
+      { k: 'estado_civil', l: 'Estado civil', t: 'select', op: ESTADO_CIVIL },
+      { k: 'nacionalidade', l: 'Nacionalidade', def: 'Brasileira' },
+      { k: 'cpf', l: 'CPF', t: 'cpf' },
+      { k: 'rg', l: 'RG' },
+      { k: 'orgao', l: 'Órgão expedidor' },
+      { k: 'camiseta', l: 'Tamanho da camisa', t: 'select', op: ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG'] },
+      { ...classes, dica: 'Marque as classes em que você já foi investido(a). "Nenhuma" se ainda não recebeu.' },
+      { h: 'Informações educativas' },
+      { k: 'escolaridade', l: 'Escolaridade', t: 'radio', op: ['Ensino fundamental', 'Ensino médio', 'Ensino superior'], largo: true },
+    ],
+  },
+  SECOES.find((s) => s.id === 'medica'),
+];
 
 // Qual ficha: a do aventureiro ou a da direção (marcada nos dados como tipo_ficha)
 export const ehDirecao = (d) => d?.tipo_ficha === 'DIRECAO';

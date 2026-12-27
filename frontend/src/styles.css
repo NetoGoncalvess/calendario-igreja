@@ -625,3 +625,20 @@ button.dia:hover { background: var(--card); }
 .rc-bts { display: flex; gap: 10px; width: 100%; }
 .rc-bts button { flex: 1; min-height: 48px; font-size: 16px; }
 .fp-foto-bts .link { justify-self: start; }
+
+/* Assinatura: sem seleção de texto/lupa no iPad, quadro 3:1 e modo tela cheia */
+.sem-selecao, .sem-selecao * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ass-quadro { position: relative; width: 100%; aspect-ratio: 3 / 1; }
+.ass-quadro canvas { position: absolute; inset: 0; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; touch-action: none; }
+.ass-linha { position: absolute; left: 6%; right: 6%; bottom: 22%; border-bottom: 1.5px dashed #b9bfcc; pointer-events: none; }
+.fp-ass .ass-cheia-bt { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; width: 100%; font-size: 16px; }
+.ass-cheia { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; overscroll-behavior: contain; touch-action: none; }
+.ass-cheia-topo { text-align: center; }
+.ass-cheia-topo h2 { margin: 0; font-size: 20px; }
+.ass-cheia-topo p { margin: 4px 0 0; color: var(--mut); font-size: 14px; }
+.ass-cheia .ass-quadro { aspect-ratio: auto; }
+.ass-cheia .fp-ass-bts { justify-content: center; }
+.ass-cheia .fp-ass-bts button:last-child { margin-left: 0; }
+.ass-concluir { min-height: 50px; min-width: 220px; font-size: 17px; }
+.ass-cheia > * { flex: 0 0 auto; }
+.ass-cheia .ass-concluir { height: auto; width: auto; }

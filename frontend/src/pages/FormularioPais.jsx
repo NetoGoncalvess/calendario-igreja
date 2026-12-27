@@ -138,7 +138,7 @@ export default function FormularioPais({ token }) {
     <header className="fp-topo" ref={topo}>
       <img src="/logo-192.png" alt="" width="56" height="56" />
       <div>
-        <h1>{direcao ? 'Ficha da Direção' : 'Ficha do Aventureiro'}</h1>
+        <h1>{direcao ? 'Ficha da Diretoria' : 'Ficha do Aventureiro'}</h1>
         <p>Clube de Aventureiros Edificadores · IASD Raiz</p>
       </div>
     </header>
@@ -161,7 +161,7 @@ export default function FormularioPais({ token }) {
       <main className="fp-corpo">
         {passo === 0 && (
           <div className="fp-intro">
-            <p>Olá{direcao && <>, <b>{info.crianca}</b></>}! {direcao ? 'Esta é a sua ficha da direção do clube' : <>Esta é a ficha de <b>{info.crianca}</b></>} para 2027. Leva uns 10 minutos. O que você preencher fica salvo neste aparelho até enviar.</p>
+            <p>Olá{direcao && <>, <b>{info.crianca}</b></>}! {direcao ? 'Esta é a sua ficha da diretoria do clube' : <>Esta é a ficha de <b>{info.crianca}</b></>} para 2027. Leva uns 10 minutos. O que você preencher fica salvo neste aparelho até enviar.</p>
             <p className="dica">Pode enviar até <b>{prazo}</b>.</p>
           </div>
         )}

@@ -398,7 +398,7 @@ export async function pdfFicha({ dados: d, foto, assinatura }) {
   };
 
   // 1. Ficha de inscrição
-  cabecalho(doc, img, direcao ? 'Compromisso para Voluntários' : 'Ficha de Inscrição', `${CLUBE} · Igreja Adventista do Sétimo Dia`);
+  cabecalho(doc, img, direcao ? 'Ficha da Diretoria' : 'Ficha de Inscrição', `${CLUBE} · Igreja Adventista do Sétimo Dia`);
   if (foto) {
     doc.addImage(foto, 'JPEG', W - 32, 26, 22, 29);
     doc.setDrawColor(...LINHA);

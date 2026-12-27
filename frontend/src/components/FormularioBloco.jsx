@@ -55,7 +55,7 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
     }
   }
 
-  const titulo = k.tipo === 'DIRECAO' ? 'Ficha da direção' : 'Ficha do aventureiro';
+  const titulo = k.tipo === 'DIRECAO' ? 'Ficha da diretoria' : 'Ficha do aventureiro';
   if (!f) return <section className="bloco-form"><h4>{titulo}</h4><p className="dica">{erro || 'Carregando…'}</p></section>;
 
   const a = f.atual;
@@ -138,7 +138,7 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
 function montarMensagem(k, a, url, jaTinha) {
   const direcao = k.tipo === 'DIRECAO';
   const primeiro = k.nome.split(' ')[0];
-  const ficha = direcao ? 'a sua ficha da direção' : `a ficha de ${k.nome}`;
+  const ficha = direcao ? 'a sua ficha da diretoria' : `a ficha de ${k.nome}`;
   const conteudo = 'inscrição, ficha médica e autorizações';
   const ola = direcao ? `Olá, ${primeiro}! Aqui é da direção do Clube de Aventureiros Edificadores.` : 'Olá! Aqui é da direção do Clube de Aventureiros Edificadores.';
   const prazo = `O link vale até ${dataBR(a.expira_em)}.`;
@@ -272,7 +272,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
       {pdf && (
         <PdfModal
           titulo="Ficha em PDF"
-          nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da direção' : 'do aventureiro'}`)}
+          nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da diretoria' : 'do aventureiro'}`)}
           gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })}
           onFechar={() => setPdf(false)}
         />

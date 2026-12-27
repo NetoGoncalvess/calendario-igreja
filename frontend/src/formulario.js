@@ -204,7 +204,7 @@ export function progresso(d, assinada = false) {
   return Math.round((feito / total) * 100);
 }
 
-// Ficha da direção: "Compromisso para Voluntários" (informações pessoais e educativas)
+// Ficha da direção (Ficha da Diretoria) (informações pessoais e educativas)
 // + a mesma ficha médica das crianças. As autorizações vêm no último passo.
 const classes = SECOES[0].campos.find((c) => c.k === 'classes');
 export const SECOES_DIRECAO = [
@@ -212,7 +212,7 @@ export const SECOES_DIRECAO = [
     id: 'pessoal',
     foto: true,
     titulo: 'Informações pessoais',
-    folha: 'Compromisso para Voluntários',
+    folha: 'Ficha da Diretoria',
     campos: [
       { k: 'nome', l: 'Nome completo', req: true, largo: true },
       { k: 'igreja', l: 'Igreja', def: 'IASD Raiz' },

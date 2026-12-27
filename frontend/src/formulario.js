@@ -84,7 +84,11 @@ export const SECOES = [
       { k: 'plano', l: 'Tem plano de saúde?', t: 'radio', op: SN, req: true },
       { k: 'plano_qual', l: 'Qual plano?', se: (d) => d.plano === 'Sim' },
       { k: 'sus', l: 'Número da Carteira Nacional de Saúde (SUS)', largo: true },
-      { k: 'doencas', l: 'Já teve ou tem (marque só as que teve)', t: 'checks', op: DOENCAS, largo: true },
+      {
+        k: 'doencas', l: 'Já teve ou tem (marque as que teve)', t: 'checks', req: true, largo: true,
+        op: ['Nenhuma dessas', ...DOENCAS],
+        unicas: ['Nenhuma dessas'],
+      },
       sn('alergia_pele', 'Possui alergia cutânea (pele)?'),
       sn('alergia_alimentar', 'Possui alergia alimentar?', 'A qual alimento?'),
       sn('alergia_remedio', 'Possui alergia a medicamentos?', 'A qual remédio?'),
@@ -102,7 +106,7 @@ export const SECOES = [
       sn('remedio_recente', 'Medicamentos usados recentemente (este ano)?', 'Quais?'),
       sn('fratura', 'Teve ferimentos graves ou fraturas recentes?', 'Quais?'),
       sn('cirurgia', 'Passou por cirurgias?', 'Quais?'),
-      { k: 'internacao', l: 'Motivo de internação nos últimos cinco anos', t: 'area', largo: true, dica: 'Deixe em branco se não houve.' },
+      sn('internado', 'Foi internado(a) nos últimos cinco anos?', 'Qual o motivo?'),
       { k: 'sangue', l: 'Tipo de sangue', t: 'radio', op: SANGUE, largo: true },
     ],
   },
@@ -162,6 +166,8 @@ const dataBR = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').revers
 // Texto que aparece na conferência e no PDF
 export function mostrar(c, d) {
   const v = d[c.k];
+  // fichas antigas: a internação era um texto livre (campo 'internacao')
+  if (c.k === 'internado' && !v && d.internacao) return d.internacao;
   if (c.t === 'checks') return (v || []).join(', ');
   if (c.t === 'date') return dataBR(v);
   if (c.t === 'sn') return v === 'Sim' ? `Sim — ${d[`${c.k}_det`] || ''}` : v || '';

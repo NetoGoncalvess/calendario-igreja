@@ -9,6 +9,7 @@ import Config from './pages/Config.jsx';
 import LoginModal from './components/LoginModal.jsx';
 import Modal from './components/Modal.jsx';
 import MenuLateral from './components/MenuLateral.jsx';
+import { usarTema } from './tema.js';
 
 const ANO = 2027;
 
@@ -93,7 +94,7 @@ export default function App() {
             ))}
           </nav>
         )}
-        <div className="topo-dir">
+        <div className={`topo-dir${abas.length > 1 ? ' com-menu' : ''}`}>
           <BotaoTema />
           {usuario ? (
             <button className="btn-claro btn-usuario" onClick={() => setModal('menu')} aria-label={`Usuário: ${usuario.nome}`}>
@@ -174,16 +175,7 @@ function TrocarSenha({ onFechar }) {
 
 // Tema claro / escuro: começa seguindo o aparelho; a escolha fica salva neste aparelho
 function BotaoTema() {
-  const sistema = () => (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const [tema, setTema] = useState(() => {
-    try { return localStorage.getItem('tema') || sistema(); } catch { return sistema(); }
-  });
-  function trocar() {
-    const novo = tema === 'dark' ? 'light' : 'dark';
-    setTema(novo);
-    document.documentElement.style.colorScheme = novo;
-    try { localStorage.setItem('tema', novo); } catch { /* sem armazenamento */ }
-  }
+  const [tema, trocar] = usarTema();
   const escuro = tema === 'dark';
   return (
     <button className="btn-claro btn-tema" onClick={trocar} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'} title={escuro ? 'Tema claro' : 'Tema escuro'}>

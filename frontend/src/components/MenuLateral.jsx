@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { usarTema } from '../tema.js';
 
 // Menu lateral (celular e iPad em pé), no modelo do Agende+: logo, telas com ícones,
 // grupo "Gestão" separado e um número em Cadastro quando há fichas para conferir.
@@ -13,6 +14,8 @@ export const ICONES = {
 };
 
 export default function MenuLateral({ abas, atual, contagem, usuario, onIr, onFechar, onUsuario }) {
+  const [tema, trocarTema] = usarTema();
+  const escuro = tema === 'dark';
   useEffect(() => {
     const esc = (e) => e.key === 'Escape' && onFechar();
     window.addEventListener('keydown', esc);
@@ -48,12 +51,23 @@ export default function MenuLateral({ abas, atual, contagem, usuario, onIr, onFe
             </>
           )}
         </nav>
+        <div className="ml-rodape">
+        <button className="ml-item ml-tema" onClick={trocarTema} role="switch" aria-checked={escuro}>
+          <span className="ml-ic" aria-hidden="true">
+            {escuro
+              ? <svg viewBox="0 0 24 24" {...p}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+              : <svg viewBox="0 0 24 24" {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" /></svg>}
+          </span>
+          <span className="ml-nome">Tema {escuro ? 'escuro' : 'claro'}<small>Toque para trocar</small></span>
+          <span className={`ml-chave${escuro ? ' on' : ''}`} aria-hidden="true"><i /></span>
+        </button>
         {usuario && (
           <button className="ml-usuario" onClick={() => { onFechar(); onUsuario(); }}>
             <span className="ml-ic" aria-hidden="true">{ICONES.usuarios}</span>
             <span className="ml-nome">{usuario.nome}<small>{usuario.login}</small></span>
           </button>
         )}
+        </div>
       </aside>
     </div>
   );

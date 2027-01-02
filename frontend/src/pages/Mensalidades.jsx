@@ -88,7 +88,7 @@ export default function Mensalidades({ ano, usuario }) {
         </div>
       </div>
 
-      {carregando && <p className="vazio">Carregando…</p>}
+      {carregando && !cobs.length && <p className="vazio">Carregando…</p>}
       {erro && <p className="erro">{erro}</p>}
       {!carregando && !cobs.length && (
         <p className="vazio">Nenhuma cobrança para {ref === 'AVENTURI' ? 'o AVENTURI' : ref === 'INSCRICAO' ? 'a inscrição' : MESES[ref - 1]}. Defina os valores em Configuração e gere as cobranças.</p>
@@ -100,7 +100,7 @@ export default function Mensalidades({ ano, usuario }) {
           const ultimo = c.pagamentos.filter((p) => !p.cancelado).at(-1);
           return (
             <div key={c.id} className="item item-cob">
-              <button className="n n-link" onClick={() => abrirExtrato(c.crianca_id)} title="Ver extrato">
+              <button className="n n-link" onClick={(e) => { e.currentTarget.blur(); abrirExtrato(c.crianca_id); }} title="Ver extrato">
                 {c.crianca}
                 <small>
                   {c.responsavel} · {reais(c.valor)}

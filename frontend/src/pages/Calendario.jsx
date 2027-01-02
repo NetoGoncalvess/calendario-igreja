@@ -398,7 +398,7 @@ function PdfCalendario({ ano, mes, lista, temas, filtro, busca, onFechar }) {
       </div>
       <label>Formato</label>
       <div className="seg seg-claro seg-cheio">
-        <button type="button" aria-pressed={formato === 'grade'} onClick={() => setFormato('grade')}>Grade (como na tela)</button>
+        <button type="button" aria-pressed={formato === 'grade'} onClick={() => setFormato('grade')}>Grade</button>
         <button type="button" aria-pressed={formato === 'lista'} onClick={() => setFormato('lista')}>Lista</button>
       </div>
       <p className="dica">

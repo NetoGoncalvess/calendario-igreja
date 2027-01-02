@@ -645,7 +645,7 @@ button.dia:hover { background: var(--card); }
 
 /* Mensalidades: nome abre o extrato */
 .item-cob .n-link { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; font-weight: 600; cursor: pointer; min-height: 0; display: grid; }
-.item-cob .n-link:hover { color: var(--laranja2); }
+@media (hover: hover) { .item-cob .n-link:hover { color: var(--laranja2); } }
 .item-cob .n-link small { font-weight: 400; }
 /* Cadastro: ficha dentro da janela */
 .ficha-resumo { margin-top: 12px; display: grid; gap: 8px; }
@@ -665,3 +665,38 @@ button.dia:hover { background: var(--card); }
 .ficha-resumo-bts button { white-space: nowrap; }
 .ficha-resumo.conferindo .ficha-resumo-cab h4 { color: var(--laranja2); }
 .ficha-resumo-cab { top: -20px; padding-top: 20px; margin-top: -10px; box-shadow: 0 6px 8px -6px rgba(0,0,0,.35); }
+
+/* ===== Ajustes de celular (revisão geral) ===== */
+/* barras de rolar para o lado sem a faixa cinza */
+.abas, .mesesbar, .chips { scrollbar-width: none; }
+.abas::-webkit-scrollbar, .mesesbar::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+@media (max-width: 600px) {
+  /* janelas: um pouco mais de área útil e botões que sempre cabem */
+  .ov { padding: 8px; }
+  .modal { padding: 16px; border-radius: 16px; }
+  .modal h3 { font-size: 20px; }
+  .modal .acoes { flex-wrap: wrap; }
+  .modal .acoes > button, .modal .acoes > a { flex: 1 1 auto; min-width: 0; }
+  .modal .acoes:has(> :nth-child(3)) > .btn-p:last-child { flex-basis: 100%; }
+  .modal .acoes:not(:has(> :nth-child(3))) > .btn-p:last-child { flex-grow: 2; }
+  /* campos lado a lado viram um embaixo do outro */
+  .form .dois { grid-template-columns: 1fr; }
+  /* Usuários: setores embaixo do nome */
+  .item:has(.setores-txt) { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .item .setores-txt { text-align: left; }
+  /* Caixa: ano e mês lado a lado */
+  .filtros:has(select[aria-label="Ano"]) { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+  .filtros:has(select[aria-label="Ano"]) select { width: 100%; }
+  /* Conferir ficha: as 4 ações numa linha só */
+  .ficha-resumo-cab { flex-direction: column; align-items: stretch; gap: 8px; }
+  .ficha-resumo-bts { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; align-items: center; }
+  .ficha-resumo-bts button { padding: 0 6px; font-size: 14px; min-height: 42px; height: 42px; flex: none; }
+  .ficha-resumo-bts .erro { grid-column: 1 / -1; }
+  /* Mensalidades: situação e "Dar baixa" na mesma linha, alinhados */
+  .item-cob { flex-wrap: wrap; }
+  .item-cob .item-dir { width: 100%; justify-content: space-between; }
+  /* Cadastro: situação financeira ao lado do nome, trilha embaixo */
+  .itens .item .pill { align-self: flex-start; margin-top: 2px; }
+}
+@media (max-width: 600px) { .ficha-resumo-bts { flex: none; height: auto; grid-auto-rows: 42px; grid-template-rows: none; } .ficha-resumo-cab { height: auto; min-height: 0; } }
+@media (max-width: 600px) { .ficha-resumo-bts { display: flex; flex-wrap: nowrap; gap: 6px; } .ficha-resumo-bts > button { flex: 1 1 0; min-width: 0; } }

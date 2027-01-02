@@ -657,3 +657,11 @@ button.dia:hover { background: var(--card); }
   .conf-colunas .conf-foto { grid-column: 1 / -1; }
 }
 .ficha-resumo-cab h4 { margin: 0; font-size: 15px; }
+
+/* Conferência dentro da janela do Cadastro: barra de ações fixa no topo da ficha */
+.ficha-resumo-cab { position: sticky; top: -18px; z-index: 2; background: var(--bg); padding: 10px 0; align-items: flex-start; }
+.ficha-resumo-cab .dica { margin: 2px 0 0; }
+.ficha-resumo-bts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ficha-resumo-bts button { white-space: nowrap; }
+.ficha-resumo.conferindo .ficha-resumo-cab h4 { color: var(--laranja2); }
+.ficha-resumo-cab { top: -20px; padding-top: 20px; margin-top: -10px; box-shadow: 0 6px 8px -6px rgba(0,0,0,.35); }

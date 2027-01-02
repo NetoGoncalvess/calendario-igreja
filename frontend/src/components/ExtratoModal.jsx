@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api.js';
 import { reais, dataBR, situacao, nomeCobranca, visivel } from '../util.js';
-import PdfModal from './PdfModal.jsx';
+import BotoesPdf from './BotoesPdf.jsx';
 import { pdfExtrato, nomeArquivo } from '../pdf.js';
 import Modal from './Modal.jsx';
 import BaixaModal from './BaixaModal.jsx';
@@ -16,7 +16,6 @@ export default function ExtratoModal({ ano, usuario, pessoa: k, onFechar }) {
   const [baixa, setBaixa] = useState(null);
   const [anexo, setAnexo] = useState(null);
   const [cancelar, setCancelar] = useState(null); // pagamento
-  const [pdf, setPdf] = useState(false);
 
   async function carregar() {
     try {
@@ -86,19 +85,11 @@ export default function ExtratoModal({ ano, usuario, pessoa: k, onFechar }) {
         })}
       </div>
       <div className="acoes">
-        {cobs && cobs.length > 0 && <button className="btn-g" onClick={() => setPdf(true)}>PDF do extrato</button>}
+        {cobs && cobs.length > 0 && <BotoesPdf nome={nomeArquivo(`${k.nome} - Extrato ${ano}`)} rotulo="PDF do extrato" gerar={() => pdfExtrato({ ano, pessoa: k, cobrancas: cobs })} />}
         <button className="btn-p" onClick={onFechar}>Fechar</button>
       </div>
 
       {baixa && <BaixaModal cobranca={{ ...baixa, crianca: k.nome }} onFechar={() => setBaixa(null)} onFeito={() => { setBaixa(null); carregar(); }} />}
-      {pdf && (
-        <PdfModal
-          titulo="Extrato em PDF"
-          nome={nomeArquivo(`${k.nome} - Extrato ${ano}`)}
-          gerar={() => pdfExtrato({ ano, pessoa: k, cobrancas: cobs })}
-          onFechar={() => setPdf(false)}
-        />
-      )}
       {anexo && <AnexoModal id={anexo} onFechar={() => setAnexo(null)} />}
       {cancelar && (
         <TextoModal

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api.js';
 import Modal from './Modal.jsx';
-import PdfModal from './PdfModal.jsx';
+import BotoesPdf from './BotoesPdf.jsx';
 import { secoesDe, visivel, mostrar, responsavelLegal, dataExtenso } from '../formulario.js';
 import { pdfFicha, nomeArquivo } from '../pdf.js';
 
@@ -91,7 +91,7 @@ export default function FormularioBloco({ crianca: k, onMudou, onCarregou }) {
         </p>
       )}
       {est === 'VENCIDO' && <p className="dica">O prazo terminou em {dataBR(a.expira_em)} sem resposta.</p>}
-      {est === 'ENVIADO' && <p className="dica">Enviada em {dataBR(a.enviado_em)} por {a.dados?.assinante_nome}. Confira antes de aprovar.</p>}
+      {est === 'ENVIADO' && <p className="dica">Enviada em {dataBR(a.enviado_em)} por {a.dados?.assinante_nome}. {onCarregou ? 'Confira os dados abaixo e aprove.' : 'Confira antes de aprovar.'}</p>}
       {est === 'APROVADO' && <p className="dica">Aprovada em {dataBR(a.conferido_em)}{a.conferido_por && ` por ${a.conferido_por}`}.</p>}
       {est === 'PRESENCIAL' && <p className="dica">Marcada para resolver pessoalmente{a.obs && `: ${a.obs}`}.</p>}
       {erro && <p className="erro">{erro}</p>}
@@ -103,7 +103,7 @@ export default function FormularioBloco({ crianca: k, onMudou, onCarregou }) {
             <button className="btn-g" onClick={copiar}>{copiado ? 'Mensagem copiada' : 'Copiar mensagem'}</button>
           </>
         )}
-        {est === 'ENVIADO' && <button className="btn-p" onClick={() => setVer('conferir')}>Conferir ficha</button>}
+        {est === 'ENVIADO' && !onCarregou && <button className="btn-p" onClick={() => setVer('conferir')}>Conferir ficha</button>}
         {(!a || est === 'VENCIDO' || est === 'APROVADO' || est === 'PRESENCIAL') && (
           <button className={!a || est === 'VENCIDO' ? 'btn-p' : 'btn-g'} onClick={gerar} disabled={aguarde}>
             {!a ? 'Gerar link do formulário' : est === 'VENCIDO' ? 'Renovar por mais 15 dias' : 'Pedir atualização (novo link)'}
@@ -171,7 +171,6 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
   const foto = useImagem(ficha.foto_id || anterior?.foto_id);
   const ass = useImagem(ficha.assinatura_id);
   const [acao, setAcao] = useState(null); // 'devolver' | 'presencial'
-  const [pdf, setPdf] = useState(false);
   const [erro, setErro] = useState('');
   const [aguarde, setAguarde] = useState(false);
 
@@ -203,7 +202,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes conf-acoes">
           <button className="btn-g" onClick={onFechar}>Fechar</button>
-          <button className="btn-g" onClick={() => setPdf(true)}>PDF</button>
+          <BotoesPdf nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da diretoria' : 'do aventureiro'}`)} rotulo="PDF" gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })} />
           {conferir && (
             <>
               <button className="btn-g" onClick={() => setAcao('presencial')}>Presencial</button>
@@ -232,14 +231,6 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
           obrigatorio={false}
           onFechar={() => setAcao(null)}
           onSalvar={async (obs) => { await api.fichaPresencial(ficha.id, obs); onFeito(); }}
-        />
-      )}
-      {pdf && (
-        <PdfModal
-          titulo="Ficha em PDF"
-          nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da diretoria' : 'do aventureiro'}`)}
-          gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })}
-          onFechar={() => setPdf(false)}
         />
       )}
     </Modal>
@@ -294,32 +285,85 @@ export function FichaDados({ crianca: k, d, antes, ficha, foto, ass }) {
   );
 }
 
-// Ficha dentro da janela do Cadastro: a aprovada; se ainda não houver, a enviada para conferir
-export function FichaResumo({ crianca: k, f }) {
+// Ficha dentro da janela do Cadastro. Se há uma ficha enviada esperando, a conferência é feita aqui mesmo:
+// mostra o que mudou em laranja e deixa Aprovar / Devolver / Presencial / PDF na barra do topo.
+export function FichaResumo({ crianca: k, f, onMudou }) {
   const atual = f?.atual;
-  const ficha = f?.aprovada || (atual?.estado === 'ENVIADO' ? atual : null);
+  const conferir = atual?.estado === 'ENVIADO';
+  const ficha = conferir ? atual : f?.aprovada;
+  const antes = conferir ? f?.aprovada?.dados || null : null;
   const d = ficha && { ...(ficha.dados || {}), tipo_ficha: k.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA' };
-  const foto = useImagem(ficha?.foto_id);
+  const foto = useImagem(ficha?.foto_id || (conferir ? f?.aprovada?.foto_id : null));
   const ass = useImagem(ficha?.assinatura_id);
-  const [pdf, setPdf] = useState(false);
+  const [acao, setAcao] = useState(null); // 'devolver' | 'presencial'
+  const [erro, setErro] = useState('');
+  const [aguarde, setAguarde] = useState(false);
   if (!f) return null;
   if (!ficha) return <p className="vazio ficha-vazia">A ficha ainda não foi preenchida. Gere o link do formulário e envie {k.tipo === 'DIRECAO' ? 'para a pessoa' : 'para o responsável'}.</p>;
-  const aprovada = ficha === f.aprovada;
+
+  const SECS = secoesDe(d);
+  const mudou = (c) => antes && mostrar(c, d) !== mostrar(c, antes);
+  const qtdMudou = antes ? SECS.flatMap((s) => s.campos).filter((c) => c.k && mudou(c)).length + (antes.imagem !== d.imagem ? 1 : 0) : 0;
+  const nomePdf = nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da diretoria' : 'do aventureiro'}`);
+
+  async function aprovar() {
+    setAguarde(true);
+    setErro('');
+    try {
+      await api.aprovarFicha(ficha.id);
+      onMudou?.();
+    } catch (e) {
+      setErro(e.message);
+    } finally {
+      setAguarde(false);
+    }
+  }
+
   return (
-    <section className="ficha-resumo">
+    <section className={`ficha-resumo${conferir ? ' conferindo' : ''}`}>
       <div className="ficha-resumo-cab">
-        <h4>{aprovada ? 'Dados da ficha' : 'Dados enviados (ainda não aprovados)'}</h4>
-        <button className="btn-g" onClick={() => setPdf(true)}>PDF da ficha</button>
+        <div>
+          <h4>{conferir ? 'Conferir ficha enviada' : 'Dados da ficha'}</h4>
+          {conferir && (
+            <p className="dica">
+              {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada — marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : 'Primeira ficha enviada. Ao aprovar, o nome e a data de nascimento vão para o cadastro.'}
+            </p>
+          )}
+        </div>
+        <div className="ficha-resumo-bts">
+          <BotoesPdf nome={nomePdf} rotulo="PDF" gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })} />
+          {conferir && (
+            <>
+              <button className="btn-g" onClick={() => setAcao('presencial')}>Presencial</button>
+              <button className="btn-g" onClick={() => setAcao('devolver')}>Devolver</button>
+              <button className="btn-p" onClick={aprovar} disabled={aguarde}>{aguarde ? 'Aprovando…' : 'Aprovar'}</button>
+            </>
+          )}
+        </div>
       </div>
+      {erro && <p className="erro">{erro}</p>}
       <div className="conf conf-colunas">
-        <FichaDados crianca={k} d={d} ficha={ficha} foto={foto} ass={ass} />
+        <FichaDados crianca={k} d={d} antes={antes} ficha={ficha} foto={foto} ass={ass} />
       </div>
-      {pdf && (
-        <PdfModal
-          titulo="Ficha em PDF"
-          nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da diretoria' : 'do aventureiro'}`)}
-          gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })}
-          onFechar={() => setPdf(false)}
+
+      {acao === 'devolver' && (
+        <ObsModal
+          titulo="Devolver para o responsável"
+          texto="O mesmo link volta a abrir, já preenchido, com o seu recado no topo. Depois mande o link de novo pelo WhatsApp."
+          rotulo="O que precisa corrigir"
+          dias
+          onFechar={() => setAcao(null)}
+          onSalvar={async (recado, dias) => { await api.devolverFicha(ficha.id, recado, dias); setAcao(null); onMudou?.(); }}
+        />
+      )}
+      {acao === 'presencial' && (
+        <ObsModal
+          titulo="Resolver presencialmente"
+          texto="A ficha fica fechada para o responsável. Anote o que precisa ser resolvido."
+          rotulo="Observação"
+          obrigatorio={false}
+          onFechar={() => setAcao(null)}
+          onSalvar={async (obs) => { await api.fichaPresencial(ficha.id, obs); setAcao(null); onMudou?.(); }}
         />
       )}
     </section>

@@ -280,6 +280,7 @@ function CadastroModal({ ano, pessoa, onSalvo, onFechar }) {
 function Ficha({ usuario, crianca: k, onEditar, onFechar }) {
   const podeFicha = k.ativo && api.temSetor(usuario, 'secretaria');
   const [f, setF] = useState(null);
+  const [versao, setVersao] = useState(0); // muda depois de aprovar/devolver para recarregar
   return (
     <Modal titulo={k.nome} onFechar={onFechar} largo>
       <div className="ficha-topo">
@@ -288,9 +289,9 @@ function Ficha({ usuario, crianca: k, onEditar, onFechar }) {
           {k.responsavel2 && <><br />Responsável: <b>{k.responsavel2}</b>{k.telefone2 && ` · ${k.telefone2}`}</>}
           {k.nascimento && <><br />Nascimento: {dataBR(k.nascimento)}</>}
         </p>
-        {podeFicha && <FormularioBloco crianca={k} onCarregou={setF} />}
+        {podeFicha && <FormularioBloco key={versao} crianca={k} onCarregou={setF} />}
       </div>
-      {podeFicha && <FichaResumo crianca={k} f={f} />}
+      {podeFicha && <FichaResumo crianca={k} f={f} onMudou={() => setVersao((v) => v + 1)} />}
       {!podeFicha && k.ativo && <p className="dica">Os valores desta pessoa ficam na aba Mensalidades.</p>}
       <div className="acoes">
         {onEditar && <button className="btn-g" onClick={onEditar}>Editar cadastro</button>}

@@ -753,3 +753,10 @@ button.dia:hover { background: var(--card); }
 .ml-chave i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
 .ml-chave.on { background: var(--laranja); }
 .ml-chave.on i { transform: translateX(18px); }
+/* Conferir ficha no celular: com "Compartilhar", os botões quebram em 2 linhas sem cortar o texto */
+@media (max-width: 600px) {
+  .ficha-resumo-bts { flex-wrap: wrap; }
+  .ficha-resumo-bts > button { flex: 1 1 auto; min-width: max-content; }
+  .ficha-resumo-bts:has(> :nth-child(5)) > button:nth-child(-n+2) { flex-basis: 40%; }
+  .ficha-resumo-bts > .btn-p { flex-grow: 2; }
+}

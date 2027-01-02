@@ -24,7 +24,7 @@ function whatsapp(tel, texto) {
   return `https://wa.me/${n.length >= 12 ? n : ''}?text=${encodeURIComponent(texto)}`;
 }
 
-export default function FormularioBloco({ crianca: k, onMudou }) {
+export default function FormularioBloco({ crianca: k, onMudou, onCarregou }) {
   const [f, setF] = useState(null);
   const [erro, setErro] = useState('');
   const [aguarde, setAguarde] = useState(false);
@@ -34,7 +34,9 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
 
   async function carregar() {
     try {
-      setF(await api.lerFicha(k.id));
+      const novo = await api.lerFicha(k.id);
+      setF(novo);
+      onCarregou?.(novo);
     } catch (e) {
       setErro(e.message);
     }
@@ -107,7 +109,7 @@ export default function FormularioBloco({ crianca: k, onMudou }) {
             {!a ? 'Gerar link do formulário' : est === 'VENCIDO' ? 'Renovar por mais 15 dias' : 'Pedir atualização (novo link)'}
           </button>
         )}
-        {f.aprovada && est !== 'ENVIADO' && <button className="btn-g" onClick={() => setVer('aprovada')}>Ver ficha aprovada</button>}
+        {f.aprovada && est !== 'ENVIADO' && !onCarregou && <button className="btn-g" onClick={() => setVer('aprovada')}>Ver ficha aprovada</button>}
         {(est === 'ABERTO' || est === 'VENCIDO') && <button className="btn-g" onClick={() => setPresencial(true)}>Resolver presencialmente</button>}
       </div>
 
@@ -172,7 +174,6 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
   const [pdf, setPdf] = useState(false);
   const [erro, setErro] = useState('');
   const [aguarde, setAguarde] = useState(false);
-  const legal = responsavelLegal(d);
 
   const mudou = (c) => antes && mostrar(c, d) !== mostrar(c, antes);
   const qtdMudou = antes ? SECS.flatMap((s) => s.campos).filter((c) => c.k && mudou(c)).length + (antes.imagem !== d.imagem ? 1 : 0) : 0;
@@ -197,43 +198,7 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
             {antes ? (qtdMudou ? `${qtdMudou} informação(ões) mudaram desde a última ficha aprovada. Estão marcadas em laranja.` : 'Nada mudou desde a última ficha aprovada.') : (k.tipo === 'DIRECAO' ? 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e o celular vão para o cadastro.' : 'Primeira ficha enviada. Confira tudo antes de aprovar: o nome, a data de nascimento e os pais vão para o cadastro.')}
           </p>
         )}
-        <div className="conf-foto">
-          {foto ? <img src={foto} alt="Foto 3x4" /> : <span>Sem foto</span>}
-          <div>
-            <b>{d.nome}</b>
-            <small>{[d.sexo, mostrar({ k: 'nascimento', t: 'date' }, d)].filter(Boolean).join(' · ')}</small>
-            <small>{k.tipo === 'DIRECAO' ? `Direção${legal.telefone ? ` · ${legal.telefone}` : ''}` : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
-          </div>
-        </div>
-
-        {SECS.map((s) => (
-          <div key={s.id} className="conf-secao">
-            <h4>{s.titulo}</h4>
-            <dl>
-              {s.campos.filter((c) => c.k && visivel(c, d)).map((c) => {
-                const v = mostrar(c, d);
-                const m = mudou(c);
-                return (
-                  <div key={c.k} className={`${m ? 'mudou' : ''}${!v ? ' vazio' : ''}${c.t === 'sn' && d[c.k] === 'Sim' ? ' alerta' : ''}`}>
-                    <dt>{c.l}</dt>
-                    <dd>{v || '—'}{m && <small>antes: {mostrar(c, antes) || '—'}</small>}</dd>
-                  </div>
-                );
-              })}
-            </dl>
-          </div>
-        ))}
-
-        <div className="conf-secao">
-          <h4>Autorizações e assinatura</h4>
-          <dl>
-            <div><dt>Declaração da ficha de inscrição</dt><dd>{d.aceite_inscricao ? 'Confirmada' : 'Não'}</dd></div>
-            <div><dt>Declaração da ficha médica</dt><dd>{d.aceite_medica ? 'Confirmada' : 'Não'}</dd></div>
-            <div className={`${d.imagem === 'Não autorizo' ? 'alerta' : ''}${antes && antes.imagem !== d.imagem ? ' mudou' : ''}`}><dt>Uso de imagem</dt><dd>{d.imagem}{antes && antes.imagem !== d.imagem && <small>antes: {antes.imagem}</small>}</dd></div>
-            <div><dt>Assinado por</dt><dd>{d.assinante_nome}{d.assinado_em && <small>{d.cidade}, {dataExtenso(d.assinado_em)}{ficha.enviado_info?.ip && ` · IP ${ficha.enviado_info.ip}`}</small>}</dd></div>
-          </dl>
-          {ass && <img className="conf-ass" src={ass} alt="Assinatura" />}
-        </div>
+        <FichaDados crianca={k} d={d} antes={antes} ficha={ficha} foto={foto} ass={ass} />
 
         {erro && <p className="erro">{erro}</p>}
         <div className="acoes conf-acoes">
@@ -278,6 +243,86 @@ function ConferirModal({ crianca: k, ficha, anterior, conferir, onFechar, onFeit
         />
       )}
     </Modal>
+  );
+}
+
+// Conteúdo da ficha (somente leitura): foto, seções e autorizações. Com "antes", marca o que mudou.
+export function FichaDados({ crianca: k, d, antes, ficha, foto, ass }) {
+  const SECS = secoesDe(d);
+  const legal = responsavelLegal(d);
+  const mudou = (c) => antes && mostrar(c, d) !== mostrar(c, antes);
+  return (
+    <>
+        <div className="conf-foto">
+        {foto ? <img src={foto} alt="Foto 3x4" /> : <span>Sem foto</span>}
+        <div>
+          <b>{d.nome}</b>
+          <small>{[d.sexo, mostrar({ k: 'nascimento', t: 'date' }, d)].filter(Boolean).join(' · ')}</small>
+          <small>{k.tipo === 'DIRECAO' ? `Direção${legal.telefone ? ` · ${legal.telefone}` : ''}` : `Responsável legal: ${legal.nome} (${legal.parentesco})${legal.telefone ? ` · ${legal.telefone}` : ''}`}</small>
+        </div>
+      </div>
+
+      {SECS.map((s) => (
+        <div key={s.id} className="conf-secao">
+          <h4>{s.titulo}</h4>
+          <dl>
+            {s.campos.filter((c) => c.k && visivel(c, d)).map((c) => {
+              const v = mostrar(c, d);
+              const m = mudou(c);
+              return (
+                <div key={c.k} className={`${m ? 'mudou' : ''}${!v ? ' vazio' : ''}${c.t === 'sn' && d[c.k] === 'Sim' ? ' alerta' : ''}`}>
+                  <dt>{c.l}</dt>
+                  <dd>{v || '—'}{m && <small>antes: {mostrar(c, antes) || '—'}</small>}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+      ))}
+
+      <div className="conf-secao">
+        <h4>Autorizações e assinatura</h4>
+        <dl>
+          <div><dt>Declaração da ficha de inscrição</dt><dd>{d.aceite_inscricao ? 'Confirmada' : 'Não'}</dd></div>
+          <div><dt>Declaração da ficha médica</dt><dd>{d.aceite_medica ? 'Confirmada' : 'Não'}</dd></div>
+          <div className={`${d.imagem === 'Não autorizo' ? 'alerta' : ''}${antes && antes.imagem !== d.imagem ? ' mudou' : ''}`}><dt>Uso de imagem</dt><dd>{d.imagem}{antes && antes.imagem !== d.imagem && <small>antes: {antes.imagem}</small>}</dd></div>
+          <div><dt>Assinado por</dt><dd>{d.assinante_nome}{d.assinado_em && <small>{d.cidade}, {dataExtenso(d.assinado_em)}{ficha.enviado_info?.ip && ` · IP ${ficha.enviado_info.ip}`}</small>}</dd></div>
+        </dl>
+        {ass && <img className="conf-ass" src={ass} alt="Assinatura" />}
+      </div>
+    </>
+  );
+}
+
+// Ficha dentro da janela do Cadastro: a aprovada; se ainda não houver, a enviada para conferir
+export function FichaResumo({ crianca: k, f }) {
+  const atual = f?.atual;
+  const ficha = f?.aprovada || (atual?.estado === 'ENVIADO' ? atual : null);
+  const d = ficha && { ...(ficha.dados || {}), tipo_ficha: k.tipo === 'DIRECAO' ? 'DIRECAO' : 'CRIANCA' };
+  const foto = useImagem(ficha?.foto_id);
+  const ass = useImagem(ficha?.assinatura_id);
+  const [pdf, setPdf] = useState(false);
+  if (!f) return null;
+  if (!ficha) return <p className="vazio ficha-vazia">A ficha ainda não foi preenchida. Gere o link do formulário e envie {k.tipo === 'DIRECAO' ? 'para a pessoa' : 'para o responsável'}.</p>;
+  const aprovada = ficha === f.aprovada;
+  return (
+    <section className="ficha-resumo">
+      <div className="ficha-resumo-cab">
+        <h4>{aprovada ? 'Dados da ficha' : 'Dados enviados (ainda não aprovados)'}</h4>
+        <button className="btn-g" onClick={() => setPdf(true)}>PDF da ficha</button>
+      </div>
+      <div className="conf conf-colunas">
+        <FichaDados crianca={k} d={d} ficha={ficha} foto={foto} ass={ass} />
+      </div>
+      {pdf && (
+        <PdfModal
+          titulo="Ficha em PDF"
+          nome={nomeArquivo(`${d.nome} - Ficha ${d.tipo_ficha === 'DIRECAO' ? 'da diretoria' : 'do aventureiro'}`)}
+          gerar={async () => pdfFicha({ dados: d, foto: foto && (await paraDataUrl(foto)), assinatura: ass && (await paraDataUrl(ass)) })}
+          onFechar={() => setPdf(false)}
+        />
+      )}
+    </section>
   );
 }
 

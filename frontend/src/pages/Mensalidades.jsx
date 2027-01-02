@@ -4,10 +4,18 @@ import { reais, situacao, dataBR, visivel } from '../util.js';
 import { MESES, semAcento } from '../datas.js';
 import BaixaModal from '../components/BaixaModal.jsx';
 import AnexoModal from '../components/AnexoModal.jsx';
+import ExtratoModal from '../components/ExtratoModal.jsx';
 
 const FILTRO_SIT = [['', 'Todas'], ['devendo', 'Aberto'], ['paga', 'Pagas']];
 
 export default function Mensalidades({ ano, usuario }) {
+  const [extrato, setExtrato] = useState(null); // pessoa aberta no extrato
+  async function abrirExtrato(id) {
+    try {
+      const pessoa = (await api.listarCriancas(ano)).find((k) => k.id === id);
+      if (pessoa) setExtrato(pessoa);
+    } catch { /* sem conexão: ignora */ }
+  }
   const podeBaixa = api.temSetor(usuario, 'tesouraria');
   const mesAtual = new Date().getFullYear() === ano ? new Date().getMonth() + 1 : 2;
   // mês (3–11), 'INSCRICAO' ou 'AVENTURI'
@@ -54,7 +62,7 @@ export default function Mensalidades({ ano, usuario }) {
       <div className="cab">
         <div>
           <h2>Inscrição, mensalidades e AVENTURI</h2>
-          <p className="sub2">Baixa só com comprovante anexado</p>
+          <p className="sub2">Baixa só com comprovante anexado · clique no nome para ver o extrato</p>
         </div>
       </div>
 
@@ -92,13 +100,13 @@ export default function Mensalidades({ ano, usuario }) {
           const ultimo = c.pagamentos.filter((p) => !p.cancelado).at(-1);
           return (
             <div key={c.id} className="item item-cob">
-              <span className="n">
+              <button className="n n-link" onClick={() => abrirExtrato(c.crianca_id)} title="Ver extrato">
                 {c.crianca}
                 <small>
                   {c.responsavel} · {reais(c.valor)}
                   {c.vencimento && ` · vence ${dataBR(c.vencimento)}`}
                 </small>
-              </span>
+              </button>
               <span className="item-dir">
                 <span className={`pill ${s.k}`}>{s.t}</span>
                 {ultimo && <button className="link" onClick={() => setAnexo(ultimo.anexo_id)}>Comprovante</button>}
@@ -115,6 +123,7 @@ export default function Mensalidades({ ano, usuario }) {
         <BaixaModal cobranca={baixa} onFechar={() => setBaixa(null)} onFeito={() => { setBaixa(null); carregar(); }} />
       )}
       {anexo && <AnexoModal id={anexo} onFechar={() => setAnexo(null)} />}
+      {extrato && <ExtratoModal ano={ano} usuario={usuario} pessoa={extrato} onFechar={() => { setExtrato(null); carregar(); }} />}
     </main>
   );
 }

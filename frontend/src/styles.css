@@ -642,3 +642,18 @@ button.dia:hover { background: var(--card); }
 .ass-concluir { min-height: 50px; min-width: 220px; font-size: 17px; }
 .ass-cheia > * { flex: 0 0 auto; }
 .ass-cheia .ass-concluir { height: auto; width: auto; }
+
+/* Mensalidades: nome abre o extrato */
+.item-cob .n-link { background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; font-weight: 600; cursor: pointer; min-height: 0; display: grid; }
+.item-cob .n-link:hover { color: var(--laranja2); }
+.item-cob .n-link small { font-weight: 400; }
+/* Cadastro: ficha dentro da janela */
+.ficha-resumo { margin-top: 12px; display: grid; gap: 8px; }
+.ficha-resumo-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.ficha-resumo-cab .dica { margin: 0; }
+.ficha-vazia { margin: 14px 0; }
+@media (min-width: 900px) {
+  .conf-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; align-items: start; }
+  .conf-colunas .conf-foto { grid-column: 1 / -1; }
+}
+.ficha-resumo-cab h4 { margin: 0; font-size: 15px; }

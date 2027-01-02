@@ -8,6 +8,7 @@ import Usuarios from './pages/Usuarios.jsx';
 import Config from './pages/Config.jsx';
 import LoginModal from './components/LoginModal.jsx';
 import Modal from './components/Modal.jsx';
+import MenuLateral from './components/MenuLateral.jsx';
 
 const ANO = 2027;
 
@@ -16,9 +17,9 @@ const ABAS = [
   { id: 'calendario', nome: 'Calendário', setores: null },
   { id: 'criancas', nome: 'Cadastro', setores: ['secretaria', 'tesouraria', 'caixa'] },
   { id: 'mensalidades', nome: 'Mensalidades', setores: ['secretaria', 'tesouraria', 'caixa'] },
-  { id: 'caixa', nome: 'Caixa', setores: ['caixa', 'tesouraria'] },
-  { id: 'config', nome: 'Configuração', setores: ['tesouraria'] },
-  { id: 'usuarios', nome: 'Usuários', setores: ['admin'] },
+  { id: 'caixa', nome: 'Caixa', setores: ['caixa', 'tesouraria'], gestao: true },
+  { id: 'config', nome: 'Configuração', setores: ['tesouraria'], gestao: true },
+  { id: 'usuarios', nome: 'Usuários', setores: ['admin'], gestao: true },
 ];
 
 const lerHash = () => window.location.hash.replace('#', '') || 'calendario';
@@ -27,6 +28,8 @@ export default function App() {
   const [usuario, setUsuario] = useState(api.getUsuario());
   const [aba, setAba] = useState(lerHash());
   const [modal, setModal] = useState(null); // 'login' | 'menu' | 'senha'
+  const [menu, setMenu] = useState(false); // menu lateral (celular/iPad em pé)
+  const [contagem, setContagem] = useState({}); // números no menu (fichas para conferir)
 
   const abas = ABAS.filter((a) => !a.setores || api.temSetor(usuario, ...a.setores));
   const atual = abas.find((a) => a.id === aba) ? aba : 'calendario';
@@ -49,6 +52,16 @@ export default function App() {
     document.querySelector('.abas [aria-current=page]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [atual, usuario]);
 
+  // Número ao lado de "Cadastro": fichas enviadas esperando conferência
+  async function contar() {
+    if (!api.temSetor(usuario, 'secretaria')) return setContagem({});
+    try {
+      const lista = await api.listarCriancas(ANO);
+      setContagem({ criancas: lista.filter((k) => k.ativo && k.ficha_estado === 'ENVIADO').length });
+    } catch { /* sem conexão: mantém */ }
+  }
+  useEffect(() => { contar(); }, [usuario, atual]);
+
   function irPara(id) {
     window.location.hash = id === 'calendario' ? '' : id;
     setAba(id);
@@ -65,24 +78,37 @@ export default function App() {
   return (
     <div className={`app${atual === 'calendario' ? ' app-cal' : ''}`}>
       <header className="topo-app">
+        {abas.length > 1 && (
+          <button className="btn-menu" onClick={() => { contar(); setMenu(true); }} aria-label="Abrir menu">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            {contagem.criancas > 0 && <span className="btn-menu-ponto" aria-hidden="true" />}
+          </button>
+        )}
         <img className="logo-clube" src="/logo-192.png" alt="Clube de Aventureiros Edificadores" width="48" height="48" />
         <h1>{atual === 'calendario' && <span className="h1-cal">Calendário </span>}Edificadores {ANO}</h1>
         {abas.length > 1 && (
           <nav className="abas">
             {abas.map((a) => (
-              <button key={a.id} aria-current={atual === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>{a.nome}</button>
+              <button key={a.id} aria-current={atual === a.id ? 'page' : undefined} onClick={() => irPara(a.id)}>{a.nome}{contagem[a.id] > 0 && <span className="aba-badge">{contagem[a.id]}</span>}</button>
             ))}
           </nav>
         )}
         <div className="topo-dir">
           <BotaoTema />
           {usuario ? (
-            <button className="btn-claro" onClick={() => setModal('menu')}>{usuario.nome.split(' ')[0]} ▾</button>
+            <button className="btn-claro btn-usuario" onClick={() => setModal('menu')} aria-label={`Usuário: ${usuario.nome}`}>
+              <svg className="ic-usuario" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.9" /><path d="M4.5 20.5c.8-4 3.8-6.3 7.5-6.3s6.7 2.3 7.5 6.3" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
+              <span className="nome-usuario">{usuario.nome.split(' ')[0]} ▾</span>
+            </button>
           ) : (
             <button className="btn-claro" onClick={() => setModal('login')}>Entrar</button>
           )}
         </div>
       </header>
+
+      {menu && (
+        <MenuLateral abas={abas} atual={atual} contagem={contagem} usuario={usuario} onIr={irPara} onFechar={() => setMenu(false)} onUsuario={() => setModal('menu')} />
+      )}
 
       {atual === 'calendario' && <Calendario ano={ANO} usuario={usuario} />}
       {atual === 'criancas' && <Criancas ano={ANO} usuario={usuario} />}
